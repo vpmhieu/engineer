@@ -693,14 +693,62 @@ main {
 }
 
 .board-wrap {
+  position: relative;
   overflow: hidden;
   background: #0b1224;
 }
 .board-scroll {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 78vh;
+}
+.board-scroll.pannable .board {
+  cursor: grab;
+}
+.board-scroll.pannable .board:active {
+  cursor: grabbing;
+}
+.zoom-ctl {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  background: rgba(18, 26, 48, 0.92);
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  overflow: hidden;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.6);
+}
+.zoom-ctl button {
+  background: none;
+  border: 0;
+  color: var(--text);
+  min-width: 34px;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.zoom-ctl button + button {
+  border-left: 1px solid var(--line2);
+}
+.zoom-ctl #zoom-reset {
+  font-family: var(--mono);
+  font-size: 12px;
+  min-width: 52px;
+}
+.zoom-ctl button:hover:not(:disabled) {
+  background: #1f2b4c;
+}
+.zoom-ctl button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 .board {
   display: block;
+  margin: 0 auto;
   width: 100%;
   min-width: 760px;
   height: auto;

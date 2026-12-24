@@ -858,6 +858,16 @@ function initPlayUI() {
   };
   fit();
   window.addEventListener("resize", fit);
+  board.onZoom = (z) => {
+    $("zoom-reset").textContent = Math.round(z * 100) + "%";
+    $("zoom-out").disabled = z <= 0.5;
+    $("zoom-in").disabled = z >= 2.5;
+    store.set("kysu_zoom", z);
+  };
+  board.setZoom(store.get("kysu_zoom", 1));
+  $("zoom-in").onclick = () => board.setZoom(board.zoom + 0.25);
+  $("zoom-out").onclick = () => board.setZoom(board.zoom - 0.25);
+  $("zoom-reset").onclick = () => board.setZoom(1);
   $("btn-run").onclick = runAll;
   $("btn-manual").onclick = () => toggleManual();
   $("btn-step").onclick = () => S.manual && manualStep(false);
@@ -885,6 +895,10 @@ function initPlayUI() {
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
       e.preventDefault();
       board.undo();
+    } else if (!e.ctrlKey && !e.metaKey && (e.key === "+" || e.key === "=")) {
+      board.setZoom(board.zoom + 0.25);
+    } else if (!e.ctrlKey && !e.metaKey && e.key === "-") {
+      board.setZoom(board.zoom - 0.25);
     } else if (e.key === "Escape") {
       board.selected = null;
       board.pending = null;

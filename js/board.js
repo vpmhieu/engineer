@@ -48,6 +48,16 @@ export class Board {
       this.drag = null;
       this.render();
     });
+    // Ctrl/⌘ + lăn chuột (hoặc pinch trên trackpad) để zoom theo vị trí con trỏ
+    svg.addEventListener(
+      "wheel",
+      (e) => {
+        if (!(e.ctrlKey || e.metaKey)) return;
+        e.preventDefault();
+        this.setZoom(this.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), { x: e.clientX, y: e.clientY });
+      },
+      { passive: false }
+    );
     svg.addEventListener("pointerleave", () => {
       if (this.hoverWire !== -1 && !this.drag) {
         this.hoverWire = -1;
@@ -66,6 +76,26 @@ export class Board {
       this.data.gates.forEach((g) => this.clampGate(g));
       this.render();
     }
+    this.setZoom(this.zoom || 1);
+  }
+
+  /** Phóng to / thu nhỏ bảng mạch. anchor: điểm (clientX/Y) giữ cố định khi zoom */
+  setZoom(z, anchor) {
+    const sc = this.svg.parentElement;
+    z = Math.max(0.5, Math.min(2.5, Math.round(z * 100) / 100));
+    const old = this.zoom || 1;
+    const r = sc.getBoundingClientRect();
+    const ax = anchor ? anchor.x - r.left : sc.clientWidth / 2;
+    const ay = anchor ? anchor.y - r.top : sc.clientHeight / 2;
+    const cx = (sc.scrollLeft + ax) / old;
+    const cy = (sc.scrollTop + ay) / old;
+    this.zoom = z;
+    this.svg.style.width = z * 100 + "%";
+    this.svg.style.minWidth = this.compact ? "0" : 760 * z + "px";
+    sc.scrollLeft = cx * z - ax;
+    sc.scrollTop = cy * z - ay;
+    sc.classList.toggle("pannable", z > 1);
+    if (this.onZoom) this.onZoom(z);
   }
 
   load(level, data) {
@@ -222,6 +252,15 @@ export class Board {
         this.pending = null;
         this.render();
       }
+      // kéo vùng trống để di chuyển khi bảng lớn hơn khung nhìn
+      const sc = this.svg.parentElement;
+      if (sc.scrollWidth > sc.clientWidth + 1 || sc.scrollHeight > sc.clientHeight + 1) {
+        this.drag = { type: "pan", sx: e.clientX, sy: e.clientY, sl: sc.scrollLeft, st: sc.scrollTop };
+        try {
+          this.svg.setPointerCapture(e.pointerId);
+        } catch (_) {}
+        e.preventDefault();
+      }
       return;
     }
     const k = t.dataset.kind;
@@ -254,6 +293,12 @@ export class Board {
     }
   }
   move(e) {
+    if (this.drag && this.drag.type === "pan") {
+      const sc = this.svg.parentElement;
+      sc.scrollLeft = this.drag.sl - (e.clientX - this.drag.sx);
+      sc.scrollTop = this.drag.st - (e.clientY - this.drag.sy);
+      return;
+    }
     const p = this.pt(e);
     if (!this.drag) {
       const t = e.target.closest && e.target.closest('[data-kind="wire"]');
