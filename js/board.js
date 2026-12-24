@@ -79,21 +79,34 @@ export class Board {
     this.setZoom(this.zoom || 1);
   }
 
-  /** Phóng to / thu nhỏ bảng mạch. anchor: điểm (clientX/Y) giữ cố định khi zoom */
+  /** Thu phóng bảng mạch.
+   *  - zoom < 100%: khung giữ nguyên, nguồn/thiết bị vẫn ở sát 2 mép, khoảng cách giãn ra
+   *    (linh kiện trông nhỏ lại, giữa các khối rộng hơn để dễ nhìn dây)
+   *  - zoom > 100%: phóng to cả bảng, cuộn/kéo để di chuyển
+   *  anchor: điểm (clientX/Y) giữ cố định khi phóng to */
   setZoom(z, anchor) {
     const sc = this.svg.parentElement;
     z = Math.max(0.5, Math.min(2.5, Math.round(z * 100) / 100));
-    const old = this.zoom || 1;
+    const oldMag = Math.max(this.zoom || 1, 1);
+    const mag = Math.max(z, 1);
     const r = sc.getBoundingClientRect();
     const ax = anchor ? anchor.x - r.left : sc.clientWidth / 2;
     const ay = anchor ? anchor.y - r.top : sc.clientHeight / 2;
-    const cx = (sc.scrollLeft + ax) / old;
-    const cy = (sc.scrollTop + ay) / old;
+    const cx = (sc.scrollLeft + ax) / oldMag;
+    const cy = (sc.scrollTop + ay) / oldMag;
     this.zoom = z;
-    this.svg.style.width = z * 100 + "%";
+    const S = 1 / Math.min(z, 1);
+    if (S !== this.S) {
+      this.S = S;
+      if (this.level) {
+        this.layout();
+        this.render();
+      }
+    }
+    this.svg.style.width = mag * 100 + "%";
     this.svg.style.minWidth = this.compact ? "0" : 760 * z + "px";
-    sc.scrollLeft = cx * z - ax;
-    sc.scrollTop = cy * z - ay;
+    sc.scrollLeft = cx * mag - ax;
+    sc.scrollTop = cy * mag - ay;
     sc.classList.toggle("pannable", z > 1);
     if (this.onZoom) this.onZoom(z);
   }
@@ -113,8 +126,11 @@ export class Board {
   layout() {
     const L = this.level;
     const n = Math.max(L.inputs.length, L.outputs.length);
-    this.H = this.compact ? Math.max(1000, 60 + n * (this.CH + 28)) : Math.max(540, 60 + n * 76);
-    this.svg.setAttribute("viewBox", `0 0 ${W} ${this.H}`);
+    this.S = this.S || 1;
+    this.H0 = this.compact ? Math.max(1000, 60 + n * (this.CH + 28)) : Math.max(540, 60 + n * 76);
+    this.H = this.H0 * this.S;
+    this.Wc = W * this.S;
+    this.svg.setAttribute("viewBox", `0 0 ${this.Wc} ${this.H}`);
     const place = (arr) => {
       const gap = (this.H - 40) / arr.length;
       return arr.map((_, k) => 20 + gap * (k + 0.5));
@@ -131,14 +147,14 @@ export class Board {
     }
     if (node.startsWith("out:")) {
       const k = this.level.outputs.findIndex((o) => "out:" + o.id === node);
-      return { x: W - 12 - this.CW - this.PO, y: this.outY[k] };
+      return { x: this.Wc - 12 - this.CW - this.PO, y: this.outY[k] };
     }
     const g = this.gate(node);
     if (!g) return { x: 0, y: 0 };
-    if (dir === "out") return { x: g.x + this.GW + this.PO, y: g.y + this.GH / 2 };
+    if (dir === "out") return { x: g.x * this.S + this.GW + this.PO, y: g.y * this.S + this.GH / 2 };
     const ins = GATES[g.type].ins;
     const off = Math.round(this.GH * 0.29);
-    return { x: g.x - this.PO, y: ins === 1 ? g.y + this.GH / 2 : g.y + (port === 0 ? off : this.GH - off) };
+    return { x: g.x * this.S - this.PO, y: ins === 1 ? g.y * this.S + this.GH / 2 : g.y * this.S + (port === 0 ? off : this.GH - off) };
   }
   gate(id) {
     return this.data.gates.find((g) => g.id === id);
@@ -151,7 +167,7 @@ export class Board {
   }
   clampGate(g) {
     g.x = Math.round(Math.max(this.CW + 44, Math.min(W - this.CW - 44 - this.GW, g.x)));
-    g.y = Math.round(Math.max(8, Math.min(this.H - this.GH - 8, g.y)));
+    g.y = Math.round(Math.max(8, Math.min(this.H0 - this.GH - 8, g.y)));
   }
 
   // ───────── Thay đổi dữ liệu ─────────
@@ -178,7 +194,7 @@ export class Board {
   }
   addGate(type, x, y) {
     this.snapshot();
-    const g = { id: this.nextId(), type, x: x - this.GW / 2, y: y - this.GH / 2 };
+    const g = { id: this.nextId(), type, x: (x - this.GW / 2) / this.S, y: (y - this.GH / 2) / this.S };
     if (x == null) {
       const spot = this.freeSpot();
       g.x = spot.x;
@@ -195,11 +211,11 @@ export class Board {
     const x0 = this.CW + 70,
       x1 = W - this.CW - 70 - this.GW;
     for (let x = x0; x <= x1; x += this.GW + 36)
-      for (let y = 20; y <= this.H - this.GH - 20; y += this.GH + 26) {
+      for (let y = 20; y <= this.H0 - this.GH - 20; y += this.GH + 26) {
         const hit = this.data.gates.some((g) => Math.abs(g.x - x) < this.GW + 10 && Math.abs(g.y - y) < this.GH + 10);
         if (!hit) return { x, y };
       }
-    return { x: W / 2 - this.GW / 2 + Math.random() * 60, y: this.H / 2 - this.GH / 2 + Math.random() * 60 };
+    return { x: W / 2 - this.GW / 2 + Math.random() * 60, y: this.H0 / 2 - this.GH / 2 + Math.random() * 60 };
   }
   removeGate(id) {
     this.snapshot();
@@ -275,7 +291,7 @@ export class Board {
     } else if (k === "gate") {
       const g = this.gate(t.dataset.node);
       if (!g) return;
-      this.drag = { type: "move", g, ox: p.x - g.x, oy: p.y - g.y, before: JSON.stringify(this.data) };
+      this.drag = { type: "move", g, ox: p.x - g.x * this.S, oy: p.y - g.y * this.S, before: JSON.stringify(this.data) };
       this.selected = g.id;
       this.onSelect(g);
       this.render();
@@ -312,8 +328,8 @@ export class Board {
     if (Math.hypot(p.x - this.downPt.x, p.y - this.downPt.y) > 5) this.moved = true;
     if (this.drag.type === "move") {
       const g = this.drag.g;
-      g.x = p.x - this.drag.ox;
-      g.y = p.y - this.drag.oy;
+      g.x = (p.x - this.drag.ox) / this.S;
+      g.y = (p.y - this.drag.oy) / this.S;
       this.clampGate(g);
       this.render();
     } else if (this.drag.type === "wire") {
@@ -385,8 +401,8 @@ export class Board {
       <pattern id="grid-l" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#grid-s)"/><path d="M100 0H0V100" fill="none" stroke="rgba(120,170,255,.14)" stroke-width="1"/></pattern>
       <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>`);
-    parts.push(`<rect x="0" y="0" width="${W}" height="${this.H}" fill="url(#grid-l)"/>`);
-    parts.push(`<rect x="${this.CW + 30}" y="4" width="${W - 2 * this.CW - 60}" height="${this.H - 8}" rx="14" fill="none" stroke="rgba(255,210,63,.10)" stroke-dasharray="6 8"/>`);
+    parts.push(`<rect x="0" y="0" width="${this.Wc}" height="${this.H}" fill="url(#grid-l)"/>`);
+    parts.push(`<rect x="${this.CW + 30}" y="4" width="${this.Wc - 2 * this.CW - 60}" height="${this.H - 8}" rx="14" fill="none" stroke="rgba(255,210,63,.10)" stroke-dasharray="6 8"/>`);
 
     // Dây
     parts.push(`<g class="wires">`);
@@ -433,7 +449,7 @@ export class Board {
       const id = "out:" + o.id;
       const lv = this.live(id);
       const on = lv === 1;
-      const x0 = W - 12 - this.CW;
+      const x0 = this.Wc - 12 - this.CW;
       const lines = wrap(o.name, 19);
       const bad = this.badOutputs && this.badOutputs.has(o.id);
       const body = this.compact
@@ -453,17 +469,19 @@ export class Board {
     // Linh kiện
     for (const g of this.data.gates) {
       const def = GATES[g.type];
+      const gx = g.x * this.S,
+        gy = g.y * this.S;
       const lv = this.live(g.id);
       const sel = this.selected === g.id;
       const inner = this.compact
-        ? `<text x="${g.x + this.GW / 2 + 3}" y="${g.y + 40}" class="emoji big" text-anchor="middle">${def.icon}</text>
-        <text x="${g.x + this.GW / 2 + 3}" y="${g.y + 76}" class="gt big" text-anchor="middle">${g.type}</text>`
-        : `<text x="${g.x + 26}" y="${g.y + 28}" class="emoji sm" text-anchor="middle">${def.icon}</text>
-        <text x="${g.x + 44}" y="${g.y + 27}" class="gt">${g.type}</text>
-        <text x="${g.x + this.GW / 2 + 2}" y="${g.y + 49}" class="gl" text-anchor="middle">${esc(def.label)}</text>`;
+        ? `<text x="${gx + this.GW / 2 + 3}" y="${gy + 40}" class="emoji big" text-anchor="middle">${def.icon}</text>
+        <text x="${gx + this.GW / 2 + 3}" y="${gy + 76}" class="gt big" text-anchor="middle">${g.type}</text>`
+        : `<text x="${gx + 26}" y="${gy + 28}" class="emoji sm" text-anchor="middle">${def.icon}</text>
+        <text x="${gx + 44}" y="${gy + 27}" class="gt">${g.type}</text>
+        <text x="${gx + this.GW / 2 + 2}" y="${gy + 49}" class="gl" text-anchor="middle">${esc(def.label)}</text>`;
       parts.push(`<g class="gate ${sel ? "sel" : ""} ${lv === 1 ? "on" : ""}" data-kind="gate" data-node="${g.id}">
-        <rect x="${g.x}" y="${g.y}" width="${this.GW}" height="${this.GH}" rx="12" class="gbody" style="--gc:${def.color}"/>
-        <rect x="${g.x}" y="${g.y}" width="${this.compact ? 10 : 6}" height="${this.GH}" rx="3" fill="${def.color}"/>
+        <rect x="${gx}" y="${gy}" width="${this.GW}" height="${this.GH}" rx="12" class="gbody" style="--gc:${def.color}"/>
+        <rect x="${gx}" y="${gy}" width="${this.compact ? 10 : 6}" height="${this.GH}" rx="3" fill="${def.color}"/>
         ${inner}
       </g>`);
       for (let p = 0; p < def.ins; p++) {
@@ -472,7 +490,7 @@ export class Board {
       }
       parts.push(this.portSvg(g.id, "out", 0, lv));
       if (sel && !this.locked)
-        parts.push(`<g class="del ${this.compact ? "big" : ""}" data-kind="del" data-node="${g.id}"><circle cx="${g.x + this.GW}" cy="${g.y}" r="${this.compact ? 26 : 11}"/><text x="${g.x + this.GW}" y="${g.y + (this.compact ? 10 : 4.5)}" text-anchor="middle">✕</text></g>`);
+        parts.push(`<g class="del ${this.compact ? "big" : ""}" data-kind="del" data-node="${g.id}"><circle cx="${gx + this.GW}" cy="${gy}" r="${this.compact ? 26 : 11}"/><text x="${gx + this.GW}" y="${gy + (this.compact ? 10 : 4.5)}" text-anchor="middle">✕</text></g>`);
     }
     this.svg.innerHTML = parts.join("");
     if (this.drag && this.drag.type === "wire") this.renderTemp();
