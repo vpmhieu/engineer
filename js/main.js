@@ -38,7 +38,11 @@ const ANIMALS = [
   "Chim cánh cụt", "Hải cẩu", "Rái cá", "Nhím", "Sáo", "Vẹt", "Công", "Thiên nga", "Kỳ nhông", "Tắc kè", "Cá chép",
 ];
 const randomName = () => `${ANIMALS[Math.floor(Math.random() * ANIMALS.length)]} kỹ sư`;
-const cleanName = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 24);
+// Chuẩn hóa về Unicode dựng sẵn (NFC): bộ gõ "Unicode tổ hợp" (Unikey/EVKey, một số bàn phím điện thoại)
+// tách chữ có dấu thành nhiều ký tự → tên dài gấp rưỡi và bị Firestore Rules từ chối
+const NAME_MAX = 24;
+const cleanName = (s) => String(s || "").normalize("NFC").replace(/\s+/g, " ").trim();
+const nameLen = (s) => [...s].length;
 
 // ───────────────────────── Trạng thái ─────────────────────────
 const S = {
@@ -87,8 +91,10 @@ function modal(html, { cls = "", onClose, dismissable = true } = {}) {
   const onKey = (e) => {
     if (e.key === "Escape" && dismissable) close();
   };
+  let downOnBackdrop = false;
+  wrap.addEventListener("pointerdown", (e) => (downOnBackdrop = e.target === wrap));
   wrap.addEventListener("click", (e) => {
-    if ((e.target === wrap && dismissable) || e.target.closest("[data-close]")) close();
+    if ((e.target === wrap && downOnBackdrop && dismissable) || e.target.closest("[data-close]")) close();
   });
   document.addEventListener("keydown", onKey);
   root.appendChild(wrap);
@@ -155,15 +161,17 @@ function compactProgress() {
   return p;
 }
 
-async function pushCloud(isNew = false) {
-  if (!S.user || !FB.ready()) return;
+async function pushCloud(isNew = false, { silent = false } = {}) {
+  if (!S.user || !FB.ready()) return null;
   const c = cleared(),
     st = totalStars();
   try {
     await FB.savePlayer(S.user.uid, { name: S.name, cleared: c, stars: st, score: c * 1000 + st, progress: compactProgress() }, isNew);
+    return null;
   } catch (e) {
     console.warn(e);
-    toast("Không lưu được lên bảng xếp hạng (" + (e.code || e.message) + ")", 5000);
+    if (!silent) toast("Không lưu được lên bảng xếp hạng (" + (e.code || e.message) + ")", 5000);
+    return e;
   }
 }
 
@@ -174,7 +182,7 @@ async function onUser(u) {
   try {
     const d = await FB.loadPlayer(u.uid);
     if (d) {
-      if (d.name) S.name = d.name;
+      if (d.name) S.name = cleanName(d.name);
       for (const [id, stars] of Object.entries(d.progress || {})) {
         const cur = S.progress[id];
         if (!cur || (cur.stars || 0) < stars) S.progress[id] = { ...(cur || {}), stars };
@@ -199,29 +207,59 @@ function openProfile() {
     <p class="muted">Tên này sẽ hiển thị trên bảng xếp hạng.</p>
     <label class="field"><span>Tên hiển thị</span>
       <div class="name-row">
-        <input id="pf-name" maxlength="24" value="${esc(S.name)}" autocomplete="off">
+        <input id="pf-name" value="${esc(S.name)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
         <button class="btn ghost" id="pf-rand" title="Tên ngẫu nhiên">🎲</button>
       </div>
+      <div class="name-meta"><span id="pf-err" class="name-err"></span><span id="pf-count" class="muted"></span></div>
     </label>
     <div class="pf-stats"><div><b>${cleared()}</b><span>màn đã qua</span></div><div><b>${totalStars()}</b><span>sao</span></div><div><b>${LEVELS.length}</b><span>tổng số màn</span></div></div>
     ${S.user ? `<p class="muted sm">Đăng nhập: ${esc(S.user.email || S.user.displayName || "Google")}</p>` : `<p class="muted sm">Bạn đang chơi chế độ khách. Đăng nhập Google để lưu tiến độ và có tên trên bảng xếp hạng.</p>`}
     <div class="row-btns"><button class="btn ghost" data-close>Hủy</button><button class="btn primary" id="pf-save">Lưu tên</button></div>`);
   const inp = m.el.querySelector("#pf-name");
+  const btn = m.el.querySelector("#pf-save");
+  const err = m.el.querySelector("#pf-err");
+  const cnt = m.el.querySelector("#pf-count");
+  const refresh = () => {
+    const n = nameLen(cleanName(inp.value));
+    cnt.textContent = `${n}/${NAME_MAX}`;
+    cnt.classList.toggle("over", n > NAME_MAX);
+    err.textContent = "";
+  };
   inp.focus();
   inp.select();
-  m.el.querySelector("#pf-rand").onclick = () => (inp.value = randomName());
+  refresh();
+  inp.addEventListener("input", refresh);
+  m.el.querySelector("#pf-rand").onclick = () => {
+    inp.value = randomName();
+    refresh();
+  };
   const save = async () => {
     const v = cleanName(inp.value);
-    if (v.length < 2) return toast("Tên phải có ít nhất 2 ký tự");
+    const n = nameLen(v);
+    if (n < 2) return (err.textContent = "Tên phải có ít nhất 2 ký tự.");
+    if (n > NAME_MAX) return (err.textContent = `Tên tối đa ${NAME_MAX} ký tự (hiện có ${n}).`);
+    const old = S.name;
     S.name = v;
+    btn.disabled = true;
+    btn.textContent = "Đang lưu…";
+    const e = await pushCloud(false, { silent: true });
+    if (e) {
+      S.name = old; // máy chủ không nhận → giữ tên cũ để không bị "đổi rồi lại mất"
+      btn.disabled = false;
+      btn.textContent = "Lưu tên";
+      err.textContent = `Không lưu được lên máy chủ (${e.code || e.message}). Thử lại sau nhé.`;
+      return;
+    }
     store.set("kysu_name", v);
     renderUser();
     m.close();
-    await pushCloud();
     toast("Đã đổi tên thành “" + v + "”");
   };
-  m.el.querySelector("#pf-save").onclick = save;
-  inp.onkeydown = (e) => e.key === "Enter" && save();
+  btn.onclick = save;
+  inp.onkeydown = (e) => {
+    // bỏ qua Enter khi bộ gõ tiếng Việt đang ghép chữ (IME composition)
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) save();
+  };
 }
 
 // ───────────────────────── Bảng xếp hạng ─────────────────────────

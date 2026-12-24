@@ -1485,6 +1485,21 @@ table.tt td.wrong i {
   outline: 2px solid var(--accent);
   border-color: transparent;
 }
+.name-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 12.5px;
+  min-height: 18px;
+}
+.name-meta .over {
+  color: var(--bad);
+  font-weight: 700;
+}
+.name-err {
+  color: var(--bad);
+}
 .pf-stats {
   display: flex;
   gap: 10px;

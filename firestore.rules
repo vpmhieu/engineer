@@ -12,7 +12,7 @@ service cloud.firestore {
         && request.auth.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 24
+        && request.resource.data.name.size() <= 40
         && request.resource.data.cleared is int
         && request.resource.data.cleared >= 0
         && request.resource.data.cleared <= 20
