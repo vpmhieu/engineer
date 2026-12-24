@@ -1,0 +1,97 @@
+1. Ý tưởng lối chơi (Gameplay): "Kỹ sư điện bất đắc dĩ"
+Mỗi màn chơi là mặt cắt 2D của một ngôi nhà, tầng văn phòng, hoặc nhà máy nhỏ. Người chơi kéo dây từ Nguồn điện → qua Công tắc / Bộ chia (Cổng logic) → đến Thiết bị.
+
+Các điều kiện thắng/thua sẽ tạo ra tiếng cười và sự căng thẳng vừa đủ:
+
+Thắng: Mọi người trong tòa nhà đều dùng được tính năng họ cần (đèn sáng khi tối, thang máy chạy, máy lạnh bật, cửa mở...).
+
+Thua ("tai nạn nghề nghiệp"): Quá tải cháy cầu chì, ai đó bị kẹt trong thang máy, bị giật điện trong nhà tắm, hoặc hai cửa chống cháy mở cùng lúc khiến khí độc/lửa lan sang phòng khác.
+
+2. Cách "Việt hóa / Đời thường hóa" các cổng logic
+Thay vì vẽ ký hiệu XOR hay AND khô khan, bạn biến chúng thành các thiết bị điện có thật trong nhà:
+
+Cổng OR (Cầu thang 2 công tắc / Đèn hành lang):
+
+Tình huống: Một bóng đèn hành lang cần sáng nếu người ở đầu A hoặc đầu B bấm công tắc.
+
+Cổng AND (Khóa an toàn / Thang máy):
+
+Tình huống: Thang máy chỉ được chạy khi cửa đóng (1) VÀ người bên trong bấm nút (1). Nếu bạn nối nhầm kiểu OR, cửa chưa đóng mà thang máy đã chạy → rơi người!
+
+Cổng NOT (Cảm biến ngược / Hệ thống báo cháy / Đèn khẩn cấp):
+
+Tình huống: Khi điện lưới bình thường (1) thì đèn khẩn cấp phải tắt (0). Khi mất điện (0) thì đèn khẩn cấp tự sáng (1).
+
+Hoặc: Máy bơm nước chỉ chạy khi bồn chưa đầy (0).
+
+Cổng XOR (Công tắc đảo chiều / Chống quá tải / Cửa khóa liên động):
+
+Tình huống kinh điển (Cực vui): Phòng tắm có bình nóng lạnh và máy sấy tóc cùng nối vào một ổ điện yếu. Nếu bật 1 cái thì xài bình thường, nhưng nếu cả 2 cùng bật (1 + 1) → sập cầu dao / chập điện.
+
+Hoặc: Cửa phòng thí nghiệm/phòng sạch có 2 lớp cửa A và B. Bạn chỉ được mở 1 trong 2 cửa cùng lúc (XOR). Mở cả 2 cùng lúc → mất áp suất/khí độc tràn ra.
+
+3. Một vài kịch bản màn chơi thú vị để tăng dần độ khó
+
+Chương 1: Nhà ở & Dây điện cơ bản (Làm quen trạng thái & đảo chiều)
+Màn 1 – Cầu thang 2 lầu (Công tắc đảo chiều / XOR động):
+
+Tình huống: Đèn cầu thang nối với công tắc Lầu 1 và Lầu 2. Người chơi phải nối dây qua bộ đảo chiều để bấm ở bất kỳ lầu nào cũng đổi trạng thái đèn (đang tắt → bật, đang bật → tắt).
+
+Lỗi vui: Nối nhầm thành OR → Lầu 1 bật xong, Lầu 2 bấm tắt không được, người đi xuống vấp ngã.
+
+Màn 2 – Phòng ngủ & Ban công (NAND / Chống quên tắt):
+
+Tình huống: Máy lạnh phòng ngủ chỉ được chạy khi cửa ban công đóng (NOT của cảm biến cửa).
+
+Lỗi vui: Để cửa mở mà vẫn nối điện → hơi lạnh bay hết, hóa đơn điện đỏ rực, chủ nhà hắt hơi liên tục.
+
+Màn 3 – Bếp nhỏ & Máy hút mùi (AND + Delay nhẹ):
+
+Tình huống: Bếp từ bật thì máy hút mùi phải tự chạy theo. Nếu người chơi quên nối nhánh phụ, khói phủ kín bếp và chuông báo động kêu inh ỏi.
+
+Chương 2: Khu dịch vụ & An toàn cá nhân (Bắt đầu có "tính mạng" & xung đột)
+Màn 4 – Nhà tắm "tử thần" (XOR / Khóa chéo):
+
+Tình huống: Bình nóng lạnh và máy sấy tóc dùng chung 1 ổ. Cần bộ ngắt chéo: bật 1 cái thì xài được, bật cả 2 cùng lúc phải ngắt 1 bên (hoặc sập CB).
+
+Màn 5 – Phòng vệ sinh công cộng (OR + Bộ đếm/giữ):
+
+Tình huống: Quạt thông gió phải chạy nếu có người trong phòng HOẶC đèn đang bật. Nếu nối thiếu cảm biến, khách bước ra để lại "mùi kỷ niệm".
+
+Màn 6 – Cửa tiệm tạp hóa (Chuông báo khách + Đèn tủ mát):
+
+Tình huống: Ban ngày (0) tắt đèn bảng hiệu nhưng giữ tủ mát; ban đêm (1) bật bảng hiệu và cảm biến cửa mở thì reo chuông. Có 2 nguồn điện riêng (Lưới & Máy phát mini) không được chập vào nhau.
+
+Chương 3: Công trình thương mại (Đa tầng, ưu tiên tải & khóa liên động)
+Màn 7 – Văn phòng 3 tầng (Cắt tải thông minh):
+
+Tình huống: Tổng công suất chỉ đủ cho 2 trong 3 khu vực (Máy lạnh, Server, Máy pha cà phê). Người chơi phải nối rơ-le ưu tiên: Server luôn sống (1), còn Máy lạnh vs Cà phê nhường nhau theo giờ cao điểm.
+
+Màn 8 – Phòng thí nghiệm / Kho lạnh (XOR 2 cửa + Khóa an toàn):
+
+Tình huống: Cửa ngoài và cửa trong không được mở cùng lúc (tránh thất thoát nhiệt/khí độc). Thêm nút "Khóa khẩn cấp" ghi đè mọi thứ.
+
+Màn 9 – Rạp chiếu phim mini (3 kênh ánh sáng):
+
+Tình huống: Khi máy chiếu chạy (1): đèn trần phải tắt (0), đèn lối đi sáng mờ (1 nhánh phụ), cửa thoát hiểm luôn sáng bất kể có cúp điện hay không.
+
+Màn 10 – Bãi giữ xe tầng hầm (Thông gió CO + Barrier):
+
+Tình huống: Cảm biến khói vượt ngưỡng → quạt hút bật tối đa (1) và cấm mở barrier cho xe mới vào (tránh kẹt xe trong hầm ngạt khói).
+
+Chương 4: "Ác mộng kỹ sư" (Phản hồi vòng lặp, đa kịch bản & giới hạn linh kiện)
+Màn 11 – Thang máy chung cư khi có cháy (Ưu tiên tuyệt đối):
+
+Tình huống: Có 3 kịch bản test liên tiếp: (1) Bình thường, (2) Mất điện lưới, (3) Báo cháy. Ở kịch bản (3), thang máy phải ngừng nhận tầng mới, chạy về tầng 1 và mở cửa — nếu nối sai logic NOT/AND, cư dân bị kẹt ở tầng 12.
+
+Màn 12 – Tòa nhà thông minh bị... hack công tắc (Latch / Nhớ trạng thái):
+
+Tình huống: Công tắc ở sảnh chỉ là nút nhấn nhả (xung 1 thoáng qua), không phải công tắc gạt giữ. Người chơi phải dùng mạch hồi tiếp/chốt (hoặc rơ-le tự giữ) để đèn hành lang vẫn sáng sau khi người đi qua.
+
+Màn 13 – Bệnh viện mini (UPS + Đèn mổ + Máy thở):
+
+Tình huống: Vừa có ngân sách cổng/dây giới hạn, vừa có 2 pha điện lệch nhau (cần tránh đấu thông mạch). Một lỗi nhỏ ở nhánh máy thở là "toang" ngay màn test.
+
+Màn 14 – Chung cư 10 tầng giờ cao điểm (Boss màn chơi):
+
+Tình huống: Kết hợp đủ bộ: 2 thang máy (không được cùng gọi 1 tầng nếu quá tải), cầu thang 2 chiều ở mọi chiếu nghỉ, bơm nước tự ngắt khi đầy bể, và hệ thống cắt điện tầng bị chập mà không làm sập cả tòa nhà.

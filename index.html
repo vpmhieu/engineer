@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kỹ sư điện bất đắc dĩ — Game giải đố mạch điện</title>
+    <meta name="description" content="Game giải đố mạch điện logic: kéo dây, ghép cổng AND/OR/NOT/XOR thành thiết bị điện đời thường. 20 màn chơi, bảng xếp hạng." />
+    <meta name="theme-color" content="#0b1020" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Cpath d='M18 3 7 18h7l-2 11 11-15h-7z' fill='%23ffd23f'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <button class="brand" id="brand" title="Về sảnh">
+          <span class="bolt">⚡</span>
+          <span class="brand-t"><b>Kỹ sư điện</b> <em>bất đắc dĩ</em></span>
+        </button>
+        <div class="top-actions">
+          <button class="btn ghost sm" id="btn-rank">🏆 <span class="hide-sm">Xếp hạng</span></button>
+          <button class="btn ghost sm" id="btn-help" title="Hướng dẫn">❓</button>
+          <div id="user-box" class="user-box"></div>
+        </div>
+      </header>
+
+      <main>
+        <section id="screen-home" class="home"></section>
+
+        <section id="screen-play" class="play" hidden>
+          <div class="play-nav">
+            <button class="btn ghost sm" id="btn-home">← Sảnh</button>
+            <div class="nav-mid">
+              <button class="btn ghost sm" id="btn-prev" title="Màn trước">‹</button>
+              <button class="btn ghost sm" id="btn-next" title="Màn sau">›</button>
+            </div>
+          </div>
+          <div class="play-grid">
+            <aside class="panel info-panel">
+              <div id="lv-info"></div>
+            </aside>
+
+            <div class="workbench">
+              <div class="panel toolbox">
+                <div class="tb-title">🧰 Hộp đồ nghề <span class="muted sm">— kéo lên bảng hoặc bấm để thả</span></div>
+                <div id="palette" class="palette"></div>
+              </div>
+              <div class="board-wrap panel">
+                <div class="board-scroll"><svg id="board" class="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+              </div>
+              <div id="status" class="status"></div>
+              <div class="controls">
+                <button class="btn primary lg" id="btn-run">▶ Nghiệm thu</button>
+                <button class="btn ghost" id="btn-manual">🖐 Thử tay</button>
+                <button class="btn ghost" id="btn-step" hidden>⏭ Nhịp tiếp</button>
+                <button class="btn ghost" id="btn-reset" hidden>↺ Về 0</button>
+                <span class="spacer"></span>
+                <button class="btn ghost" id="btn-hint">💡 Gợi ý</button>
+                <button class="btn ghost" id="btn-undo" title="Hoàn tác (Ctrl+Z)">↶</button>
+                <button class="btn ghost" id="btn-clear" title="Gỡ hết">🗑</button>
+              </div>
+            </div>
+
+            <aside class="side">
+              <div class="panel scene-panel">
+                <div class="panel-h">🏠 Mặt cắt công trình</div>
+                <div id="scene"></div>
+              </div>
+              <div class="panel tests-panel">
+                <div class="panel-h">🧪 Bảng kiểm tra <span class="muted sm">(giá trị mong đợi)</span></div>
+                <div id="tests" class="tests"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div id="modal-root"></div>
+    <div id="toast" class="toast" role="status"></div>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
