@@ -1590,6 +1590,11 @@ table.rk tr.me {
   border-radius: 99px;
   font-weight: 700;
 }
+.rk-t {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
 .rk-me {
   margin-top: 12px;
   padding: 10px 12px;

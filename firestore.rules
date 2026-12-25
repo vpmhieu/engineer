@@ -6,21 +6,47 @@ service cloud.firestore {
     //    chỉ copy khối "kysudien_players" bên dưới vào trong rules hiện có.
 
     // Kỹ sư điện bất đắc dĩ — hồ sơ người chơi + bảng xếp hạng
+    //   score = cleared * 10^13 + (10^13 - reachedAt)
+    //   → nhiều màn hơn đứng trên; bằng số màn thì ai đạt mốc trước (reachedAt nhỏ hơn) đứng trên.
     match /kysudien_players/{uid} {
+      function d() { return request.resource.data; }
+      function nowMs() { return request.time.toMillis(); }
+
+      function validData() {
+        return d().name is string
+          && d().name.size() >= 2
+          && d().name.size() <= 40
+          && d().cleared is int
+          && d().cleared >= 0
+          && d().cleared <= 20
+          && d().stars is int
+          && d().stars >= 0
+          && d().stars <= 60
+          && d().reachedAt is int
+          && d().score == d().cleared * 10000000000000 + (10000000000000 - d().reachedAt)
+          && d().progress is map;
+      }
+      // Mốc thời gian mới phải gần giờ máy chủ (±15 phút) → không ghi lùi ngày để chen hạng
+      function freshTime() {
+        return d().reachedAt > nowMs() - 900000 && d().reachedAt < nowMs() + 900000;
+      }
+      // Số màn không đổi (đổi tên, thêm sao) → giữ nguyên mốc cũ
+      function keptTime() {
+        return d().cleared == resource.data.cleared
+          && d().reachedAt == resource.data.get('reachedAt', -1);
+      }
+      // Hồ sơ cũ chưa có reachedAt → được lấy thời điểm lưu gần nhất làm mốc
+      function migratedTime() {
+        return resource.data.get('reachedAt', null) == null
+          && d().cleared == resource.data.cleared
+          && d().reachedAt == resource.data.updatedAt.toMillis();
+      }
+
       allow read: if true;   // ai cũng xem được bảng xếp hạng
-      allow create, update: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.cleared is int
-        && request.resource.data.cleared >= 0
-        && request.resource.data.cleared <= 20
-        && request.resource.data.stars is int
-        && request.resource.data.stars >= 0
-        && request.resource.data.stars <= 60
-        && request.resource.data.score == request.resource.data.cleared * 1000 + request.resource.data.stars
-        && request.resource.data.progress is map;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validData() && freshTime();
+      allow update: if request.auth != null && request.auth.uid == uid
+        && validData() && (keptTime() || freshTime() || migratedTime());
       allow delete: if false;
     }
   }

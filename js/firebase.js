@@ -58,7 +58,7 @@ export async function savePlayer(uid, data, isNew = false) {
   await F.setDoc(ref(uid), payload, { merge: true });
 }
 
-export async function topPlayers(n = 50) {
+export async function topPlayers(n = 100) {
   const q = F.query(F.collection(db, PLAYERS_COLLECTION), F.orderBy("score", "desc"), F.limit(n));
   const snap = await F.getDocs(q);
   return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));

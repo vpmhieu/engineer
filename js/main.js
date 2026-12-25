@@ -47,6 +47,7 @@ const nameLen = (s) => [...s].length;
 // ───────────────────────── Trạng thái ─────────────────────────
 const S = {
   user: null,
+  cloud: null, // {cleared, reachedAt, score} như đang lưu trên máy chủ
   fbState: "loading", // loading | ok | off
   name: store.get("kysu_name") || randomName(),
   progress: store.get("kysu_progress", {}), // {L1:{stars,gates}}
@@ -145,6 +146,7 @@ function doLogout() {
   m.el.querySelector("#lo-ok").onclick = async () => {
     m.close();
     await FB.logout();
+    S.cloud = null;
     S.progress = {};
     S.name = randomName();
     store.set("kysu_progress", S.progress);
@@ -161,12 +163,29 @@ function compactProgress() {
   return p;
 }
 
+// Xếp hạng: nhiều màn hơn đứng trên; bằng số màn thì ai đạt mốc đó TRƯỚC đứng trên.
+// Gộp cả hai vào một số duy nhất để Firestore sắp xếp được mà không cần chỉ mục ghép.
+const SCORE_K = 1e13; // > mọi mốc thời gian ms (năm 2286)
+const scoreOf = (c, t) => c * SCORE_K + (SCORE_K - t);
+const tsMs = (v) => (v && typeof v.toMillis === "function" ? Math.floor(v.toMillis()) : null);
+
 async function pushCloud(isNew = false, { silent = false } = {}) {
   if (!S.user || !FB.ready()) return null;
   const c = cleared(),
     st = totalStars();
+  // Giữ nguyên thời điểm đạt mốc nếu số màn không đổi (đổi tên, thêm sao không làm tụt hạng)
+  const kept = S.cloud && S.cloud.cleared === c && S.cloud.reachedAt ? S.cloud.reachedAt : null;
+  const save = (t) => FB.savePlayer(S.user.uid, { name: S.name, cleared: c, stars: st, reachedAt: t, score: scoreOf(c, t), progress: compactProgress() }, isNew);
   try {
-    await FB.savePlayer(S.user.uid, { name: S.name, cleared: c, stars: st, score: c * 1000 + st, progress: compactProgress() }, isNew);
+    let t = kept ?? Date.now();
+    try {
+      await save(t);
+    } catch (e) {
+      if (kept == null || e.code !== "permission-denied") throw e;
+      t = Date.now(); // mốc cũ không được máy chủ chấp nhận → ghi mốc mới
+      await save(t);
+    }
+    S.cloud = { cleared: c, reachedAt: t, score: scoreOf(c, t) };
     return null;
   } catch (e) {
     console.warn(e);
@@ -190,7 +209,9 @@ async function onUser(u) {
     }
     store.set("kysu_name", S.name);
     store.set("kysu_progress", S.progress);
-    const needPush = !d || d.cleared !== cleared() || d.stars !== totalStars() || d.name !== S.name;
+    // Mốc thời gian trên máy chủ; hồ sơ cũ (chưa có reachedAt) lấy lần lưu gần nhất
+    S.cloud = d ? { cleared: d.cleared || 0, reachedAt: d.reachedAt ?? tsMs(d.updatedAt), score: d.score } : null;
+    const needPush = !d || d.cleared !== cleared() || d.stars !== totalStars() || d.name !== S.name || d.reachedAt == null;
     if (needPush) await pushCloud(!d);
     toast(`Chào mừng ${S.name}! 👷`);
   } catch (e) {
@@ -264,14 +285,23 @@ function openProfile() {
 
 // ───────────────────────── Bảng xếp hạng ─────────────────────────
 async function openRank() {
-  const m = modal(`<h2>🏆 Bảng xếp hạng kỹ sư</h2><p class="muted">Xếp theo số màn đã vượt qua, bằng nhau thì xét tổng số sao.</p><div id="rk-body" class="rk-body"><div class="spinner"></div></div>`, { cls: "wide" });
+  const m = modal(`<h2>🏆 Bảng xếp hạng kỹ sư</h2><p class="muted">Xếp theo số màn đã vượt qua. Bằng số màn thì ai đạt mốc đó trước xếp trên.</p><div id="rk-body" class="rk-body"><div class="spinner"></div></div>`, { cls: "wide" });
   const body = m.el.querySelector("#rk-body");
   if (!FB.ready()) {
     body.innerHTML = `<p class="muted">Không kết nối được máy chủ bảng xếp hạng. Kiểm tra mạng hoặc cấu hình Firebase.</p>`;
     return;
   }
   try {
-    const list = await FB.topPlayers(50);
+    const tOf = (p) => p.reachedAt ?? tsMs(p.updatedAt) ?? Infinity;
+    const list = (await FB.topPlayers(100))
+      .sort((a, b) => (b.cleared || 0) - (a.cleared || 0) || tOf(a) - tOf(b))
+      .slice(0, 50);
+    const when = (p) => {
+      const t = tOf(p);
+      if (!p.cleared || !isFinite(t)) return "";
+      const s = new Date(t).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+      return `<div class="rk-t">đạt ${p.cleared} màn lúc ${s}</div>`;
+    };
     if (!list.length) {
       body.innerHTML = `<p class="muted">Chưa có ai trên bảng. Hãy là kỹ sư đầu tiên!</p>`;
       return;
@@ -281,12 +311,11 @@ async function openRank() {
     let html = `<table class="rk"><thead><tr><th>#</th><th>Kỹ sư</th><th>Màn</th><th>⭐</th></tr></thead><tbody>`;
     list.forEach((p, k) => {
       const me = S.user && p.uid === S.user.uid;
-      html += `<tr class="${me ? "me" : ""}"><td class="rk-n">${medal(k)}</td><td>${esc(p.name || "Kỹ sư vô danh")}${me ? ' <span class="you">bạn</span>' : ""}</td><td><b>${p.cleared || 0}</b>/${LEVELS.length}</td><td>${p.stars || 0}</td></tr>`;
+      html += `<tr class="${me ? "me" : ""}"><td class="rk-n">${medal(k)}</td><td>${esc(p.name || "Kỹ sư vô danh")}${me ? ' <span class="you">bạn</span>' : ""}${when(p)}</td><td><b>${p.cleared || 0}</b>/${LEVELS.length}</td><td>${p.stars || 0}</td></tr>`;
     });
     html += `</tbody></table>`;
     if (S.user && !meIn) {
-      const sc = cleared() * 1000 + totalStars();
-      const above = await FB.countAbove(sc);
+      const above = S.cloud?.score != null ? await FB.countAbove(S.cloud.score) : null;
       html += `<div class="rk-me">Hạng của bạn: <b>${above == null ? "?" : "#" + (above + 1)}</b> · ${esc(S.name)} · ${cleared()}/${LEVELS.length} màn · ${totalStars()}⭐</div>`;
     } else if (!S.user) {
       html += `<div class="rk-me">Bạn chưa đăng nhập — <button class="btn google sm" id="rk-login"><span class="g">G</span> Đăng nhập để lên bảng</button></div>`;
