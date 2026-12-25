@@ -3,7 +3,7 @@
 //  - Hỗ trợ vòng hồi tiếp (latch) bằng cách lặp tới khi ổn định
 //  - DELAY: đầu ra = đầu vào đã ổn định ở nhịp trước
 // =====================================================================
-import { GATES } from "./levels.js";
+import { GATES } from "./levels.js?v=__V__";
 
 const MAX_PASSES = 64;
 

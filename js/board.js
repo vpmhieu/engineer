@@ -1,7 +1,7 @@
 // =====================================================================
 //  Bảng mạch SVG: kéo thả linh kiện, nối dây, hiển thị dòng điện
 // =====================================================================
-import { GATES } from "./levels.js";
+import { GATES } from "./levels.js?v=__V__";
 
 export const W = 1000;
 

@@ -25,6 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Gắn mã commit vào đường dẫn JS/CSS → trình duyệt luôn tải bộ file mới, không trộn bản cũ trong cache
+      - name: Stamp asset version
+        run: |
+          V="${GITHUB_SHA::8}"
+          grep -rl "__V__" --include="*.js" --include="*.html" . | xargs sed -i "s/__V__/$V/g"
+          grep -rn "?v=" index.html js/*.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

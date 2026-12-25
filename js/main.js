@@ -1,10 +1,10 @@
 // =====================================================================
 //  Kỹ sư điện bất đắc dĩ — giao diện & luồng game
 // =====================================================================
-import { LEVELS, CHAPTERS, GATES } from "./levels.js";
-import { Sim, buildTests, runTests, explain, starsFor, freeInputs } from "./sim.js";
-import { Board } from "./board.js";
-import * as FB from "./firebase.js";
+import { LEVELS, CHAPTERS, GATES } from "./levels.js?v=__V__";
+import { Sim, buildTests, runTests, explain, starsFor, freeInputs } from "./sim.js?v=__V__";
+import { Board } from "./board.js?v=__V__";
+import * as FB from "./firebase.js?v=__V__";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

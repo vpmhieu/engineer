@@ -2,7 +2,7 @@
 //  Firebase: đăng nhập Google + lưu tiến độ + bảng xếp hạng (Firestore)
 //  SDK được tải động từ gstatic → không cần bước build, chạy thẳng trên GitHub Pages
 // =====================================================================
-import { FIREBASE_CONFIG, FIREBASE_VERSION, PLAYERS_COLLECTION } from "./config.js";
+import { FIREBASE_CONFIG, FIREBASE_VERSION, PLAYERS_COLLECTION } from "./config.js?v=__V__";
 
 let A = null; // firebase-auth module
 let F = null; // firebase-firestore module
