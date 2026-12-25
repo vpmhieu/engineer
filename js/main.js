@@ -48,6 +48,7 @@ const nameLen = (s) => [...s].length;
 const S = {
   user: null,
   cloud: null, // {cleared, reachedAt, score} như đang lưu trên máy chủ
+  syncErr: null, // lỗi lần lưu gần nhất (nếu có)
   fbState: "loading", // loading | ok | off
   name: store.get("kysu_name") || randomName(),
   progress: store.get("kysu_progress", {}), // {L1:{stars,gates}}
@@ -186,9 +187,11 @@ async function pushCloud(isNew = false, { silent = false } = {}) {
       await save(t);
     }
     S.cloud = { cleared: c, reachedAt: t, score: scoreOf(c, t) };
+    S.syncErr = null;
     return null;
   } catch (e) {
     console.warn(e);
+    S.syncErr = e.code || e.message || String(e);
     if (!silent) toast("Không lưu được lên bảng xếp hạng (" + (e.code || e.message) + ")", 5000);
     return e;
   }
@@ -314,6 +317,13 @@ async function openRank() {
       html += `<tr class="${me ? "me" : ""}"><td class="rk-n">${medal(k)}</td><td>${esc(p.name || "Kỹ sư vô danh")}${me ? ' <span class="you">bạn</span>' : ""}${when(p)}</td><td><b>${p.cleared || 0}</b>/${LEVELS.length}</td><td>${p.stars || 0}</td></tr>`;
     });
     html += `</tbody></table>`;
+    // Tiến độ trên máy này chưa khớp với máy chủ → báo rõ lỗi + cho thử lưu lại
+    const mine = S.user && list.find((p) => p.uid === S.user.uid);
+    const outOfSync = S.user && (S.syncErr || !mine || mine.cleared !== cleared() || mine.stars !== totalStars());
+    if (outOfSync) {
+      const why = S.syncErr === "permission-denied" ? "máy chủ từ chối (permission-denied) — kiểm tra Firestore Rules đã publish bản mới chưa" : S.syncErr ? esc(S.syncErr) : "chưa đồng bộ";
+      html += `<div class="rk-me rk-warn">⚠️ Máy này: <b>${cleared()}</b> màn · <b>${totalStars()}</b>⭐ nhưng máy chủ chưa cập nhật (${why}). <button class="btn ghost sm" id="rk-sync">🔄 Lưu lại</button></div>`;
+    }
     if (S.user && !meIn) {
       const above = S.cloud?.score != null ? await FB.countAbove(S.cloud.score) : null;
       html += `<div class="rk-me">Hạng của bạn: <b>${above == null ? "?" : "#" + (above + 1)}</b> · ${esc(S.name)} · ${cleared()}/${LEVELS.length} màn · ${totalStars()}⭐</div>`;
@@ -321,6 +331,15 @@ async function openRank() {
       html += `<div class="rk-me">Bạn chưa đăng nhập — <button class="btn google sm" id="rk-login"><span class="g">G</span> Đăng nhập để lên bảng</button></div>`;
     }
     body.innerHTML = html;
+    const sy = body.querySelector("#rk-sync");
+    if (sy)
+      sy.onclick = async () => {
+        sy.disabled = true;
+        sy.textContent = "Đang lưu…";
+        await pushCloud(false, { silent: true });
+        m.close();
+        openRank();
+      };
     const b = body.querySelector("#rk-login");
     if (b)
       b.onclick = () => {
@@ -856,11 +875,13 @@ function onWin() {
   const stars = starsFor(L, used);
   const prev = S.progress[L.id];
   const firstTime = !prev;
-  if (!prev || stars > (prev.stars || 0) || used < (prev.gates ?? 1e9)) {
+  const improved = !prev || stars > (prev.stars || 0) || used < (prev.gates ?? 1e9);
+  if (improved) {
     S.progress[L.id] = { stars: Math.max(stars, prev?.stars || 0), gates: Math.min(used, prev?.gates ?? 1e9) };
     store.set("kysu_progress", S.progress);
-    pushCloud();
   }
+  // Lưu lên máy chủ khi có tiến bộ, hoặc khi lần lưu trước bị lỗi / máy chủ đang lệch với máy này
+  if (improved || S.syncErr || (S.cloud && S.cloud.cleared !== cleared())) pushCloud();
   renderInfo();
   updateControls();
   setStatus(`✅ <b>Nghiệm thu đạt!</b> Mọi người trong tòa nhà đều hài lòng.`, "win");

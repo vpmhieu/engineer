@@ -1595,6 +1595,13 @@ table.rk tr.me {
   color: var(--muted);
   margin-top: 2px;
 }
+.rk-warn {
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+}
+.rk-warn .btn {
+  margin-left: 6px;
+}
 .rk-me {
   margin-top: 12px;
   padding: 10px 12px;
