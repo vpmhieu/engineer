@@ -100,6 +100,7 @@ export class Board {
       this.S = S;
       if (this.level) {
         this.layout();
+        this.data.gates.forEach((g) => this.clampGate(g)); // phóng to lại → không đè lên cột nguồn
         this.render();
       }
     }
@@ -165,9 +166,13 @@ export class Board {
     p.y = e.clientY;
     return p.matrixTransform(this.svg.getScreenCTM().inverse());
   }
+  // Giới hạn tính theo vị trí THỰC trên bảng (đã nhân S): khi thu nhỏ, khoảng trống
+  // cạnh cột nguồn/thiết bị giữ nguyên vài px chứ không giãn ra theo bảng.
   clampGate(g) {
-    g.x = Math.round(Math.max(this.CW + 44, Math.min(W - this.CW - 44 - this.GW, g.x)));
-    g.y = Math.round(Math.max(8, Math.min(this.H0 - this.GH - 8, g.y)));
+    const S = this.S || 1,
+      r = (v) => Math.round(v * 10) / 10;
+    g.x = r(Math.max((this.CW + 40) / S, Math.min(W - (this.CW + 40 + this.GW) / S, g.x)));
+    g.y = r(Math.max(8 / S, Math.min(this.H0 - (this.GH + 8) / S, g.y)));
   }
 
   // ───────── Thay đổi dữ liệu ─────────
@@ -208,8 +213,8 @@ export class Board {
     return g;
   }
   freeSpot() {
-    const x0 = this.CW + 70,
-      x1 = W - this.CW - 70 - this.GW;
+    const x0 = (this.CW + 70) / this.S,
+      x1 = W - (this.CW + 70 + this.GW) / this.S;
     for (let x = x0; x <= x1; x += this.GW + 36)
       for (let y = 20; y <= this.H0 - this.GH - 20; y += this.GH + 26) {
         const hit = this.data.gates.some((g) => Math.abs(g.x - x) < this.GW + 10 && Math.abs(g.y - y) < this.GH + 10);

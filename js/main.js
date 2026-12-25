@@ -709,7 +709,7 @@ function updateControls() {
   $("btn-manual").innerHTML = S.manual ? "✋ Dừng thử" : "🖐 Thử tay";
   $("btn-step").hidden = !(S.manual && L.kind === "seq");
   $("btn-reset").hidden = !S.manual;
-  for (const id of ["btn-run", "btn-manual", "btn-undo", "btn-clear", "btn-hint"]) $(id).disabled = S.running;
+  for (const id of ["btn-run", "btn-manual", "btn-undo", "btn-clear"]) $(id).disabled = S.running;
   $("btn-prev").disabled = S.idx <= 0;
   $("btn-next").disabled = S.idx >= LEVELS.length - 1 || !unlocked(S.idx + 1);
 }
@@ -836,7 +836,7 @@ function onFail(row) {
     .filter((o) => (row.got[o.id] | 0) !== (row.exp[o.id] | 0))
     .map((o) => `<li>${o.icon} <b>${esc(o.name)}</b>: cần <span class="ok">${esc(row.exp[o.id] ? o.on : o.off)}</span>, thực tế <span class="bad">${esc(row.got[o.id] ? o.on : o.off)}</span></li>`)
     .join("");
-  const m = modal(
+  modal(
     `<div class="acc-icon">${ex.icon}</div>
     <div class="acc-kicker">TAI NẠN NGHỀ NGHIỆP!</div>
     <p class="acc-msg">${esc(ex.msg)}</p>
@@ -845,13 +845,9 @@ function onFail(row) {
       <div class="sm">${describeIns(row)}</div>
       ${row.osc ? "" : `<ul class="diffs">${diffs}</ul>`}
     </div>
-    <div class="row-btns"><button class="btn ghost" id="acc-hint">💡 Gợi ý</button><button class="btn primary" data-close>🔧 Sửa mạch</button></div>`,
+    <div class="row-btns"><button class="btn primary" data-close>🔧 Sửa mạch</button></div>`,
     { cls: "accident" }
   );
-  m.el.querySelector("#acc-hint").onclick = () => {
-    m.close();
-    showHint();
-  };
 }
 
 function onWin() {
@@ -909,13 +905,6 @@ function onWin() {
     };
 }
 
-function showHint() {
-  const L = S.level;
-  modal(`<h2>💡 Gợi ý từ bác thợ cả</h2><p>${esc(L.hint)}</p>
-    <ul class="glossary">${L.tools.map((t) => `<li><span class="gchip" style="--gc:${GATES[t].color}">${GATES[t].icon} ${t}</span> ${esc(GATES[t].desc)}</li>`).join("")}</ul>
-    <div class="row-btns"><button class="btn primary" data-close>Hiểu rồi!</button></div>`);
-}
-
 // ───────────────────────── Khởi động ─────────────────────────
 function initPlayUI() {
   board = new Board($("board"), { onChange: onBoardChange, onToggleInput: manualToggle });
@@ -949,7 +938,6 @@ function initPlayUI() {
       board.clear();
     };
   };
-  $("btn-hint").onclick = showHint;
   $("btn-home").onclick = goHome;
   $("btn-prev").onclick = () => S.idx > 0 && openLevel(S.idx - 1);
   $("btn-next").onclick = () => S.idx < LEVELS.length - 1 && unlocked(S.idx + 1) && openLevel(S.idx + 1);
