@@ -261,7 +261,7 @@ function openHelp() {
     `<h2>📘 Sổ tay ông chủ tiệm điện</h2>
     <div class="help">
       <p><b>Cách đi dây:</b> bấm vào <b>công tắc / cảm biến</b> hoặc <b>linh kiện</b> để bắt đầu dây → bấm các <b>ô trống</b> để đặt <b>tiếp điểm</b> (chỗ rẽ) → bấm <b>thiết bị / linh kiện đích</b> để nối. Nếu chỉ cần rẽ một lần, bấm thẳng vào đích, game tự đặt tiếp điểm. Esc hoặc chuột phải để hủy. Bấm vào dây để gỡ.</p>
-      <p><b>Linh kiện:</b> bấm một món trong Hộp đồ nghề rồi bấm ô trống để lắp (bấm lại món đó để thôi). Kéo linh kiện để dời chỗ (dây nối với nó sẽ bị gỡ). Không giới hạn số lượng — chỉ tốn tiền.</p>
+      <p><b>Linh kiện:</b> bấm một món trong Hộp đồ nghề rồi bấm ô trống để lắp (bấm lại món đó để thôi). Kéo linh kiện (chuột trái hoặc nhấn giữ <b>chuột giữa</b>) để dời chỗ — dây nối với nó tự đi lại theo; dây nào không còn đường thì bị gỡ. Nhấn giữ chuột giữa ở chỗ trống để kéo cuộn bản đồ. Các hạt sáng và mũi tên ▸ trên dây chỉ chiều dòng điện từ nguồn tới thiết bị. Không giới hạn số lượng — chỉ tốn tiền.</p>
       <p><b>Tiền:</b> dây ${vnd(WIRE_PRICE)}/ô, tiếp điểm ${vnd(JOINT_PRICE)}, linh kiện theo giá bên dưới, mỗi lần nổ đền ${vnd(BOOM_FINE)}. Qua màn được lĩnh lương; lời hay lỗ là do bạn. ⭐ = qua màn, ⭐⭐ / ⭐⭐⭐ = chi phí dưới ngưỡng ghi ở mỗi màn.</p>
       <h3>Cơ chế</h3><ul class="glossary">${chips}</ul>
       <h3>Bảng giá</h3><ul class="glossary">${parts}</ul>
@@ -438,7 +438,7 @@ function setStatus(html, kind = "") {
     if (S.manual) html = `🖐 <b>Thử tay:</b> bấm vào công tắc / cảm biến trên bản đồ để bật tắt.${S.level.kind === "seq" ? " Bấm <b>⏭ Nhịp tiếp</b> để chạy nhịp sau." : ""}`;
     else if (m.k === "wire") html = `🔌 <b>Đang đi dây:</b> bấm ô trống để đặt tiếp điểm (rẽ), bấm thiết bị / linh kiện đích để nối. <span class="muted">Esc / chuột phải để hủy.</span>`;
     else if (m.k === "place") html = `🧩 <b>Đang lắp ${esc(PARTS[m.type].name)}</b> (${vnd(PARTS[m.type].price)}): bấm ô trống. <span class="muted">Bấm lại món đó hoặc Esc để thôi.</span>`;
-    else html = `Bấm <b>công tắc / linh kiện</b> trên bản đồ để kéo dây · chọn đồ trong <b>Hộp đồ nghề</b> để lắp · kéo linh kiện để dời.`;
+    else html = `Bấm <b>công tắc / linh kiện</b> trên bản đồ để kéo dây · chọn đồ trong <b>Hộp đồ nghề</b> để lắp · kéo linh kiện (chuột trái / giữa) để dời, dây tự đi theo.`;
   }
   el.className = "status " + kind;
   el.innerHTML = html;

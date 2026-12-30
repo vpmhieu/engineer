@@ -1,7 +1,7 @@
 // =====================================================================
 //  Kỹ sư điện bất đắc dĩ 2 — bảng mạch dạng lưới (SVG) + thao tác
 // =====================================================================
-import { CS, PARTS, CAT_R, geo, tileAt, K, nodeCell, nodeMap, kindOf, partOf, normalizePts, checkPath, canPlace, connectCheck, analyze } from "./engine.js?v=__V__";
+import { CS, PARTS, CAT_R, geo, tileAt, K, nodeCell, nodeMap, kindOf, partOf, normalizePts, checkPath, canPlace, connectCheck, analyze, planMove } from "./engine.js?v=__V__";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ctr = (c) => c * CS + CS / 2;
@@ -216,24 +216,34 @@ export class Grid {
     this.render();
     this.onChange("place");
   }
-  movePart(id, cell) {
+  movePart(id, cell, plan = null) {
     const p = partOf(this.board, id);
     if (!p || (p.c === cell[0] && p.r === cell[1])) return;
-    const attached = this.board.wires.filter((w) => w.from === id || w.to === id);
-    const tmp = { parts: this.board.parts, wires: this.board.wires.filter((w) => !attached.includes(w)) };
-    const ck = canPlace(this.L, tmp, cell[0], cell[1], id);
-    if (!ck.ok) {
-      this.onToast(ck.reason);
+    plan = plan || planMove(this.L, this.board, id, cell);
+    if (!plan.ok) {
+      this.onToast(plan.reason);
       this.flash(cell);
       return;
     }
     this.snapshot();
-    this.board.wires = tmp.wires;
+    const lost = plan.wires.filter((x) => x.lost).map((x) => x.w.id);
+    const moved = new Map(plan.wires.filter((x) => !x.lost).map((x) => [x.w.id, x.nw]));
+    this.board.wires = this.board.wires.filter((w) => !lost.includes(w.id)).map((w) => moved.get(w.id) || w);
     p.c = cell[0];
     p.r = cell[1];
-    if (attached.length) this.onToast(`Đã gỡ ${attached.length} dây nối với linh kiện vừa dời — nối lại nhé.`);
+    if (lost.length) this.onToast(`Dây đi lại theo linh kiện, riêng ${lost.length} dây không tìm được đường nên đã gỡ — nối lại nhé.`);
     this.render();
     this.onChange("move");
+  }
+  planFor(cell) {
+    const d = this.drag;
+    const k = cell.join(",");
+    if (d.planKey !== k) {
+      d.planKey = k;
+      const p = partOf(this.board, d.id);
+      d.plan = p && (p.c !== cell[0] || p.r !== cell[1]) ? planMove(this.L, this.board, d.id, cell) : null;
+    }
+    return d.plan;
   }
   deletePart(id) {
     this.snapshot();
@@ -265,17 +275,33 @@ export class Grid {
   }
   bind() {
     const svg = this.svg;
+    // chuột giữa: chặn tự cuộn / mở tab của trình duyệt
+    this.sc.addEventListener("mousedown", (e) => e.button === 1 && e.preventDefault());
+    this.sc.addEventListener("auxclick", (e) => e.button === 1 && e.preventDefault());
     svg.addEventListener("pointerdown", (e) => {
-      if (!this.L || this.locked || this.manual || e.button > 0) return;
+      if (!this.L || this.locked || e.button > 1) return;
       const n = e.target.closest("[data-node]");
-      if (n && kindOf(n.dataset.node) === "part" && this.mode.k === "idle" && !e.target.closest("[data-del]")) {
-        this.drag = { id: n.dataset.node, x: e.clientX, y: e.clientY, moved: false, cell: null };
+      const mid = e.button === 1;
+      if (n && kindOf(n.dataset.node) === "part" && this.mode.k === "idle" && !this.manual && !e.target.closest("[data-del]")) {
+        // kéo linh kiện (chuột trái hoặc giữa) — dây tự đi lại theo
+        this.drag = { id: n.dataset.node, x: e.clientX, y: e.clientY, moved: false, cell: null, mid };
         svg.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      } else if (mid) {
+        // chuột giữa ở chỗ trống: cuộn bảng
+        this.pan = { x: e.clientX, y: e.clientY, sl: this.sc.scrollLeft, st: this.sc.scrollTop };
+        svg.setPointerCapture(e.pointerId);
+        svg.classList.add("is-pan");
         e.preventDefault();
       }
     });
     svg.addEventListener("pointermove", (e) => {
       if (!this.L) return;
+      if (this.pan) {
+        this.sc.scrollLeft = this.pan.sl - (e.clientX - this.pan.x);
+        this.sc.scrollTop = this.pan.st - (e.clientY - this.pan.y);
+        return;
+      }
       const cell = this.cellOf(e);
       if (this.drag) {
         if (Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) > 6) this.drag.moved = true;
@@ -288,19 +314,30 @@ export class Grid {
         if (this.mode.k !== "idle") this.renderDraft();
       }
     });
+    svg.addEventListener("pointercancel", () => {
+      this.pan = null;
+      this.drag = null;
+      svg.classList.remove("is-pan");
+      this.renderDraft();
+    });
     svg.addEventListener("pointerleave", () => {
       this.hover = null;
       if (this.mode.k !== "idle") this.renderDraft();
     });
     svg.addEventListener("pointerup", (e) => {
+      if (this.pan) {
+        this.pan = null;
+        svg.classList.remove("is-pan");
+        return;
+      }
       if (!this.drag) return;
       const d = this.drag;
       this.drag = null;
       // chặn cú "click" ngay sau thao tác này (nếu trình duyệt còn phát), rồi tự gỡ cờ
       this.skipClick = true;
       setTimeout(() => (this.skipClick = false), 0);
-      if (d.moved && d.cell) this.movePart(d.id, d.cell);
-      else this.clickNode(d.id);
+      if (d.moved && d.cell) this.movePart(d.id, d.cell, d.planKey === d.cell.join(",") ? d.plan : null);
+      else if (!d.mid) this.clickNode(d.id);
       this.renderDraft();
     });
     svg.addEventListener("click", (e) => {
@@ -423,6 +460,18 @@ export class Grid {
       const lit = this.wireVals ? this.wireVals[w.id] : 0;
       const cls = ["w", w.owned ? "own" : "", a.weak ? "weak" : "", a.shorted ? "short" : "", lit ? "lit" : ""].join(" ");
       out.push(`<path class="${cls}" data-w="${w.id}" d="${pathD(w.pts)}"/>`);
+      // chiều dòng điện: hạt sáng chạy dọc dây + mũi tên trên từng đoạn (từ nguồn → đích)
+      out.push(`<path class="w-flow${lit ? " lit" : ""}" data-w="${w.id}" d="${pathD(w.pts)}"/>`);
+      for (let i = 0; i < w.pts.length - 1; i++) {
+        const [c0, r0] = w.pts[i], [c1, r1] = w.pts[i + 1];
+        const dc = Math.sign(c1 - c0), dr = Math.sign(r1 - r0), n = Math.abs(c1 - c0) + Math.abs(r1 - r0);
+        const ang = dc > 0 ? 0 : dc < 0 ? 180 : dr > 0 ? 90 : -90;
+        const ks = n <= 3 ? [Math.floor((n - 1) / 2)] : Array.from({ length: Math.ceil((n - 1) / 3) }, (_, j) => 1 + j * 3).filter((k) => k < n);
+        for (const k of ks) {
+          const x = ctr(c0) + dc * (k + 0.5) * CS, y = ctr(r0) + dr * (k + 0.5) * CS;
+          out.push(`<path class="w-arr${lit ? " lit" : ""}" data-w="${w.id}" d="M-3.5 -4.5 L2.5 0 L-3.5 4.5" transform="translate(${x} ${y}) rotate(${ang})"/>`);
+        }
+      }
       for (let i = 1; i < w.pts.length - 1; i++) out.push(`<circle class="jt${lit ? " lit" : ""}" cx="${ctr(w.pts[i][0])}" cy="${ctr(w.pts[i][1])}" r="4"/>`);
       if (!this.manual && !this.locked) out.push(`<path class="w-hit" data-wire="${w.id}" d="${pathD(w.pts)}"><title>Bấm để gỡ dây (${a.len} ô)</title></path>`);
     }
@@ -487,11 +536,21 @@ export class Grid {
     if (!gd) return;
     const parts = [];
     const cellRect = (c, r, cls) => `<rect class="${cls}" x="${c * CS + 2}" y="${r * CS + 2}" width="${CS - 4}" height="${CS - 4}" rx="7"/>`;
-    if (this.drag?.moved && this.drag.cell) {
+    const dragging = this.drag?.moved && this.drag.cell;
+    const attached = dragging ? this.board.wires.filter((w) => w.from === this.drag.id || w.to === this.drag.id) : [];
+    for (const el of this.svg.querySelectorAll(".moving")) el.classList.remove("moving");
+    if (dragging) {
       const p = partOf(this.board, this.drag.id);
       const [c, r] = this.drag.cell;
-      const attached = this.board.wires.filter((w) => w.from === p.id || w.to === p.id);
-      const ok = canPlace(this.L, { parts: this.board.parts, wires: this.board.wires.filter((w) => !attached.includes(w)) }, c, r, p.id).ok;
+      const plan = this.planFor(this.drag.cell);
+      const ok = !plan || plan.ok;
+      if (plan?.ok) {
+        for (const w of attached) for (const el of this.svg.querySelectorAll(`[data-w="${w.id}"]`)) el.classList.add("moving");
+        const d = (ps) => ps.map((q, i) => `${i ? "L" : "M"}${ctr(q[0])} ${ctr(q[1])}`).join(" ");
+        for (const x of plan.wires) if (!x.lost) parts.push(`<path class="draft pre" d="${d(x.pts)}"/>`);
+        const lost = plan.wires.filter((x) => x.lost).length;
+        if (lost) parts.push(`<text class="drag-note" x="${ctr(c)}" y="${r * CS - 6}">✂ ${lost} dây sẽ bị gỡ</text>`);
+      }
       parts.push(cellRect(c, r, ok ? "ghost" : "ghost bad") + `<text class="emo" x="${ctr(c)}" y="${ctr(r) + 5}" font-size="15" opacity=".7">${PARTS[p.type].icon}</text>`);
     } else if (this.mode.k === "place" && this.hover) {
       const [c, r] = this.hover;

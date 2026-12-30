@@ -193,6 +193,182 @@ export function checkWire(L, board, w, { skipId } = {}) {
   return checkPath(L, board, w.pts, { skipId: skipId ?? w.id });
 }
 
+// Tìm đường dây ngắn nhất từ ô a tới ô b (2 đầu là nút), tôn trọng tường / dây khác.
+// Rẽ chỉ ở ô trống hoàn toàn; né nước, ổ chuột không có mèo canh. Trả về pts hoặc null.
+export function routeWire(L, board, a, b, skipId = null) {
+  const g = geo(L);
+  const nodes = nodeMap(L, board);
+  const occ = occupancy(board, skipId);
+  const cats = board.parts.filter((p) => p.type === "CAT");
+  const guarded = (c, r) => cats.some((p) => Math.max(Math.abs(p.c - c), Math.abs(p.r - r)) <= CAT_R);
+  const D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const N = g.cols * g.rows;
+  const idx = (c, r, d) => (r * g.cols + c) * 4 + d;
+  const dist = new Float64Array(N * 4).fill(Infinity);
+  const prev = new Int32Array(N * 4).fill(-1);
+  const heap = [];
+  const push = (k, v) => {
+    heap.push([v, k]);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const j = (i - 1) >> 1;
+      if (heap[j][0] <= heap[i][0]) break;
+      [heap[i], heap[j]] = [heap[j], heap[i]];
+      i = j;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[i], heap[m]] = [heap[m], heap[i]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  const inside = (c, r) => c >= 0 && r >= 0 && c < g.cols && r < g.rows;
+  const isB = (c, r) => c === b[0] && r === b[1];
+  // ô đi thẳng qua được theo hướng d?
+  const passable = (c, r, d) => {
+    if (!inside(c, r) || BLOCK.has(tileAt(L, c, r)) || nodes.has(K(c, r))) return false;
+    const e = occ.get(K(c, r)) || {};
+    return !e[d < 2 ? "h" : "v"] && !e.b;
+  };
+  // né nước, ổ chuột không mèo canh, và chạy sát song song dây khác (dễ nhiễu)
+  const stepCost = (c, r, d) => {
+    const t = tileAt(L, c, r);
+    const o = d < 2 ? "h" : "v";
+    const nb = d < 2 ? [[c, r - 1], [c, r + 1]] : [[c - 1, r], [c + 1, r]];
+    const near = nb.some(([x, y]) => occ.get(K(x, y))?.[o]);
+    return 1 + (t === "~" ? 60 : 0) + (t === "r" && !guarded(c, r) ? 25 : 0) + (near ? 6 : 0);
+  };
+  let goal = -1;
+  for (let d = 0; d < 4; d++) {
+    const c = a[0] + D[d][0], r = a[1] + D[d][1];
+    if (isB(c, r)) return [[a[0], a[1]], [c, r]];
+    if (passable(c, r, d)) {
+      const k = idx(c, r, d);
+      dist[k] = stepCost(c, r, d);
+      push(k, dist[k]);
+    }
+  }
+  while (heap.length) {
+    const [v, k] = pop();
+    if (v > dist[k]) continue;
+    const d = k % 4, cell = (k - d) / 4, c = cell % g.cols, r = (cell - c) / g.cols;
+    const free = !occ.has(K(c, r)); // rẽ được ở đây?
+    for (let nd = 0; nd < 4; nd++) {
+      const turn = nd !== d;
+      if (turn && (nd ^ 1) === d) continue; // không quay đầu
+      if (turn && !free) continue;
+      const nc = c + D[nd][0], nr = r + D[nd][1];
+      if (isB(nc, nr)) {
+        const nv = v + 1 + (turn ? 3 : 0);
+        if (goal < 0 || nv < dist[goal]) {
+          goal = idx(nc, nr, nd);
+          dist[goal] = nv;
+          prev[goal] = k;
+        }
+        continue;
+      }
+      if (!passable(nc, nr, nd)) continue;
+      const nk = idx(nc, nr, nd), nv = v + stepCost(nc, nr, nd) + (turn ? 3 : 0);
+      if (nv < dist[nk]) {
+        dist[nk] = nv;
+        prev[nk] = k;
+        push(nk, nv);
+      }
+    }
+  }
+  if (goal < 0) return null;
+  const cells = [];
+  for (let k = goal; k >= 0; k = prev[k]) {
+    const cell = (k - (k % 4)) / 4;
+    cells.push([cell % g.cols, (cell - (cell % g.cols)) / g.cols]);
+  }
+  cells.push([a[0], a[1]]);
+  const pts = normalizePts(cells.reverse());
+  return checkPath(L, board, pts, { skipId }).ok ? pts : null;
+}
+
+// Dời linh kiện id sang ô cell, dây dính vào được đi lại (giữ nguyên đoạn xa nhất có thể).
+// Trả về { ok, reason } hoặc { ok: true, wires: [{ w, pts }|{ w, lost: true }] }
+export function planMove(L, board, id, cell) {
+  const attached = board.wires.filter((w) => w.from === id || w.to === id);
+  const others = board.wires.filter((w) => !attached.includes(w));
+  const ck = canPlace(L, { parts: board.parts, wires: others }, cell[0], cell[1], id);
+  if (!ck.ok) return ck;
+  const parts = board.parts.map((q) => (q.id === id ? { ...q, c: cell[0], r: cell[1] } : q));
+  const cost = (pts) => wireLen(pts) + 2 * jointsOf(pts);
+  // đi lại từng dây theo thứ tự cho trước; trả về kết quả + tổng điểm (thấp = tốt)
+  const attempt = (order) => {
+    const work = { parts, wires: [...others] };
+    const res = [];
+    let total = 0;
+    for (const w of order) {
+      const atEnd = w.to === id; // đầu dời là đầu cuối của dây?
+      const pts = atEnd ? w.pts : [...w.pts].reverse();
+      const orient = (ps) => (atEnd ? ps : [...ps].reverse());
+      let best = null;
+      // phạt các sự cố mà đường mới gây ra: nhiễu, sụt áp, chập nước, hở cho chuột
+      const risk = (ps) => {
+        const a = analyze(L, { parts, wires: [...work.wires, { ...w, pts: ps }] }).wires[w.id];
+        return a.coupled.size * 200 + (a.weak ? 150 : 0) + (a.shorted ? 300 : 0) + a.exposed.length * 80;
+      };
+      const consider = (ps, dropped) => {
+        const sc = cost(ps) + 2 * dropped + risk(ps);
+        if (!best || sc < best.sc) best = { ps, sc };
+      };
+      const tryPts = (cand, dropped) => {
+        const ps = orient(normalizePts(cand));
+        if (ps.length < 2 || !checkPath(L, work, ps, { skipId: w.id }).ok) return;
+        consider(ps, dropped);
+      };
+      const t = cell;
+      for (let k = pts.length - 1; k >= 1; k--) {
+        const pre = pts.slice(0, k), tail = pre[k - 1];
+        const dropped = pts.length - 1 - k;
+        if (tail[0] === t[0] || tail[1] === t[1]) tryPts([...pre, t], dropped);
+        tryPts([...pre, [t[0], tail[1]], t], dropped);
+        tryPts([...pre, [tail[0], t[1]], t], dropped);
+      }
+      const other = pts[0];
+      const fresh = routeWire(L, work, atEnd ? other : t, atEnd ? t : other, w.id);
+      if (fresh) consider(fresh, pts.length - 2);
+      if (best) {
+        const nw = { ...w, pts: best.ps };
+        if (w.owned && cost(best.ps) > cost(w.pts)) delete nw.owned; // dây cũ bị nối dài → coi như dây mới
+        work.wires.push(nw);
+        res.push({ w, pts: best.ps, nw });
+        total += best.sc;
+      } else {
+        res.push({ w, lost: true });
+        total += 5000;
+      }
+    }
+    // nhiễu giữa các dây vừa đi lại với nhau
+    total += analyze(L, work).couples.length * 200;
+    return { res, total };
+  };
+  const perms = (xs) => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
+  const asc = [...attached].sort((x, y) => wireLen(x.pts) - wireLen(y.pts));
+  const orders = attached.length <= 4 ? perms(asc) : [asc, [...asc].reverse(), attached];
+  let best = null;
+  for (const o of orders) {
+    const r = attempt(o);
+    if (!best || r.total < best.total) best = r;
+  }
+  return { ok: true, wires: best ? best.res : [] };
+}
+
 // Ô đặt linh kiện hợp lệ?
 export function canPlace(L, board, c, r, ignoreId = null) {
   const t = tileAt(L, c, r);
