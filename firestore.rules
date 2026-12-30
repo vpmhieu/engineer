@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ⚠️ Nếu project đã có rules cho app khác, KHÔNG dán đè cả file:
-    //    chỉ copy khối "kysudien_players" bên dưới vào trong rules hiện có.
+    //    chỉ copy 2 khối "kysudien_players" và "kysudien2_players" bên dưới vào trong rules hiện có.
 
     // Kỹ sư điện bất đắc dĩ — hồ sơ người chơi + bảng xếp hạng
     //   score = cleared * 10^13 + (10^13 - reachedAt)
@@ -47,6 +47,30 @@ service cloud.firestore {
         && validData() && freshTime();
       allow update: if request.auth != null && request.auth.uid == uid
         && validData() && (keptTime() || freshTime() || migratedTime());
+      allow delete: if false;
+    }
+
+    // Version 2 — bảng xếp hạng "Đại gia" (tổng tiền lời, có thể âm)
+    match /kysudien2_players/{uid} {
+      function d2() { return request.resource.data; }
+      function valid2() {
+        return d2().name is string
+          && d2().name.size() >= 2
+          && d2().name.size() <= 40
+          && d2().cleared is int
+          && d2().cleared >= 0
+          && d2().cleared <= 50
+          && d2().stars is int
+          && d2().stars >= 0
+          && d2().stars <= 150
+          && d2().money is int
+          && d2().money > -1000000000
+          && d2().money < 1000000000
+          && d2().progress is map
+          && d2().profits is map;
+      }
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid && valid2();
       allow delete: if false;
     }
   }

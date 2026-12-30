@@ -1,0 +1,18 @@
+1. Kế bên nút xếp hang có một nút: Version2, khi nhấn vô sẽ qua chơi Kỹ Sư Điện Bất Đắc Dĩ 2 (nối liền thành công game trước)
+Một số thay đổi tôi mong muốn như sau:
+- Tôi muốn các màn chơi không có giới hạn các linh kiện cơ bản và đặt bao nhiêu thì đặt, để tự do hơn, điều kiện 2 sao và 3 sao thì rõ ràng hơn 1 chút, còn qua màn thì 1 sao là đẹp.
+- Một số cơ chế mới:
+   Quá tải & Cầu chì (Overload): Mỗi cổng logic chịu được tối đa $N$ dòng điện đi qua hoặc nối tối đa $K$ nhánh ra. Nối quá tay sẽ bốc khói, đỏ rực rồi nổ tách phải đi dây lại (hoặc gắn thêm linh kiện Tản nhiệt / Cầu chì).
+
+   Tụ điện (Capacitor) & Sụt áp: Dây dẫn càng dài, tín hiệu càng yếu hoặc trễ nhịp. Người chơi buộc phải đặt Bộ khuếch đại (Repeater) hoặc Tụ điện để tích điện và xả khi cần.
+
+   Nhiễu điện từ (EMI / Crosstalk): Hai sợi dây chạy song song sát nhau quá 3 ô sẽ bị... rò điện sang nhau. Điều này biến việc đi dây gọn gàng (routing) thành một bài toán thực thụ, không chỉ là nối đúng cổng.
+   Bản ĐỒ 2D và có 1 số vật cản như tường hay sao đó, dây nối thẳng nhưng có thể đặt các tiếp điểm để đổi hướng sao đó
+   
+Với cơ chế mới thì cần UI và hiệu ứng trực quan một xíu, ví dụ thiết bị chỉ có tối đa 1 nhánh vào mà nối 2 nhánh vào thì nổ cái bóc rồi mất 2 dây luôn 
+Một số Màn chơi sẽ có cốt truyện và liền mạch với mạch điện màn trước, ví dụ:
+Màn 4 qua màn xong màn 5 ông sếp của chủ xưởng ABC gì đó của màn 4 đòi đổi yêu cầu vì lí do xyz.. do đó phải sửa mạch tiếp, kiểu vậy
+Màn N nào đó phải nhận mạch đang hoạt động của người đi trước, có 1 tờ note ghi chú (nên có văn phong hài hước xíu) để hướng dẫn sao đó
+Các linh kiện để chơi tuy vô hạn nhưng nên có đơn giá của các linh kiện, và qua màn thì được trả lương, qua lương và chi phsi bỏ ra để mua linh kiện thì kỹ sư biết mình lời hay không (có thể âm). Có bảng xếp hạng người giàu bằng nghề kỹ sư điện này, giá tiền mình muốn đơn vị VND, ví dụ 20k, 50k, 100k để thân thuộc với người VN
+Có 1 số màng có một số cơ chế lầy lội hoặc thú vị, như nhà máy có chuột, khi lắp và nghiệm thu thì nó nhảy ra cắn ngẫu nhiên đứt 1 dây sao đó, vân vân.
+Bạn cứ xem rồi làm thử cho tôi hay nha

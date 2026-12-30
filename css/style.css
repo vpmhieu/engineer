@@ -1718,3 +1718,22 @@ table.rk tr.me {
     flex: 1;
   }
 }
+
+/* Nút sang phần 2 */
+.v2-btn {
+  text-decoration: none;
+  color: #04120c;
+  font-weight: 800;
+  background: linear-gradient(135deg, #34d399, #ffd23f);
+  border: none;
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.35);
+  animation: v2glow 2.4s ease-in-out infinite;
+}
+.v2-btn:hover {
+  filter: brightness(1.08);
+}
+@keyframes v2glow {
+  50% {
+    box-shadow: 0 0 22px rgba(255, 210, 63, 0.55);
+  }
+}
