@@ -1,0 +1,719 @@
+/* =====================================================================
+   Kỹ sư điện bất đắc dĩ 3 — Cắm điện
+   Khung tối như phần 1–2, bàn chơi sáng kiểu “đồ chơi” cho dễ nhìn
+   ===================================================================== */
+.v3 .v3-tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #ec4f9e, #f4822a);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  font-style: normal;
+}
+.v3 a.btn {
+  text-decoration: none;
+}
+.score-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ───────── Sảnh ───────── */
+.v3-hero {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+.v3-hero .kicker {
+  color: #f9a8d4;
+}
+.v3-hero .other {
+  margin-top: 10px;
+}
+.hero-art {
+  position: relative;
+  height: 280px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(160deg, #e9eff6, #cfd9e6);
+  border: 1px solid var(--line2);
+  overflow: hidden;
+  box-shadow: inset 0 -30px 60px rgba(29, 38, 54, 0.12);
+}
+.hero-art .ha {
+  position: absolute;
+  filter: drop-shadow(0 4px 4px rgba(29, 38, 54, 0.25));
+}
+.ha.fan1 {
+  left: 6%;
+  top: 8%;
+  height: 46%;
+  animation: bobF 3.2s ease-in-out infinite;
+}
+.ha.fan2 {
+  right: 8%;
+  top: 4%;
+  height: 50%;
+  animation: bobF 3.6s ease-in-out -1s infinite;
+}
+.ha.cook {
+  left: 38%;
+  top: 14%;
+  height: 34%;
+}
+.ha.strip {
+  left: 26%;
+  bottom: 8%;
+  width: 46%;
+}
+.ha.plug1 {
+  left: 10%;
+  bottom: 16%;
+  height: 20%;
+  transform: rotate(-12deg);
+}
+.ha.plug2 {
+  right: 10%;
+  bottom: 22%;
+  height: 20%;
+  transform: rotate(14deg);
+}
+@keyframes bobF {
+  50% {
+    transform: translateY(-6px) rotate(-2deg);
+  }
+}
+.lv-card.v3 .lv-dev {
+  font-size: 16px;
+  margin-top: 2px;
+}
+.lv-card.v3 .mech-ic {
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+/* ───────── Màn chơi ───────── */
+.play3 {
+  display: grid;
+  grid-template-columns: minmax(230px, 300px) minmax(0, 1fr) minmax(220px, 280px);
+  gap: 18px;
+  align-items: start;
+  padding: 14px 0 20px;
+}
+.p3-nav {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.p3-nav .grow {
+  flex: 1;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.lv-info h2 {
+  margin: 4px 0 8px;
+  font-size: 21px;
+  line-height: 1.25;
+}
+.lv-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #1a1400;
+  font-size: 15px;
+  vertical-align: 2px;
+}
+.lv-info .story {
+  margin: 0 0 10px;
+}
+.lv-info .tip {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(96, 165, 250, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  font-size: 13.5px;
+  margin-bottom: 10px;
+}
+.lv-info .goal {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.lv-info .crit {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg2);
+  border: 1px dashed var(--line2);
+  font-size: 13.5px;
+}
+.lv-info .best {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--accent);
+}
+.p3-board {
+  display: flex;
+  justify-content: center;
+}
+.board-wrap3 {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.board3 {
+  display: block;
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 1px var(--line2),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #e7edf3;
+}
+.board3 text {
+  font-family: var(--font);
+  pointer-events: none;
+}
+.status3 {
+  min-height: 0;
+  color: var(--text);
+}
+.st-devs {
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  background: var(--bg2);
+  border: 1px solid var(--line2);
+  text-align: center;
+}
+.st-devs b {
+  font-size: 34px;
+  line-height: 1;
+}
+.st-devs b small {
+  font-size: 18px;
+  color: var(--muted);
+}
+.st-devs span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.st-bar {
+  height: 7px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.st-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f4822a, #ffd23f);
+  transition: width 0.3s;
+}
+.st-devs.all {
+  border-color: var(--ok);
+  background: rgba(52, 211, 153, 0.12);
+}
+.st-devs.all b,
+.st-devs.all span {
+  color: var(--ok);
+}
+.st-devs.all .st-bar i {
+  background: var(--ok);
+}
+.st-rows {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13.5px;
+}
+.st-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.st-rows span {
+  color: var(--muted);
+}
+.st-rows b.warn {
+  color: #fb923c;
+}
+.st-rows small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.st-rows .st-stars {
+  letter-spacing: 1px;
+  font-size: 13px;
+}
+.st-notes {
+  margin-top: 10px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: #fca5a5;
+}
+.p3-btns {
+  margin: 10px 0;
+  justify-content: stretch;
+}
+.p3-btns .btn {
+  flex: 1;
+}
+.legend {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.lg-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid #22c55e;
+  vertical-align: -1px;
+}
+.lg-x {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+/* ───────── Bên trong bàn chơi (SVG) ───────── */
+.board3 .plug {
+  cursor: grab;
+}
+.board3.is-drag,
+.board3.is-drag .plug {
+  cursor: grabbing;
+}
+.board3 .plug.loose {
+  filter: drop-shadow(0 3px 2px rgba(29, 38, 54, 0.35));
+}
+.board3 .plug.loose:hover {
+  filter: drop-shadow(0 3px 2px rgba(29, 38, 54, 0.35)) brightness(1.08);
+}
+.board3 .plug.dragging {
+  filter: drop-shadow(0 9px 6px rgba(29, 38, 54, 0.4));
+}
+.board3 .plug.head.pop {
+  animation: plugIn 0.2s ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes plugIn {
+  from {
+    transform: scale(1.18) translateY(-5px);
+  }
+}
+.board3 .cord {
+  pointer-events: none;
+}
+.board3 .cord.taut path:nth-child(2) {
+  stroke: #f87171;
+}
+.board3 .cord.burnt path:nth-child(2) {
+  stroke-dasharray: 6 5;
+}
+.board3 .cord.wet path:nth-child(2) {
+  animation: wetBlink 0.35s steps(2) infinite;
+}
+@keyframes wetBlink {
+  50% {
+    stroke: #38bdf8;
+  }
+}
+.board3 .halo {
+  fill: rgba(255, 221, 85, 0.45);
+  filter: blur(6px);
+  animation: haloP 1.6s ease-in-out infinite;
+}
+@keyframes haloP {
+  50% {
+    opacity: 0.55;
+  }
+}
+.board3 .spin {
+  animation: spin 0.32s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.board3 .blur {
+  fill: rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+.board3 .steam circle,
+.board3 .steam path {
+  fill: rgba(255, 255, 255, 0.95);
+  stroke: #9fb0c6;
+  stroke-width: 1.4;
+}
+.board3 .steam path {
+  fill: none;
+  stroke: #a9b9cf;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.board3 .steam {
+  animation: steam 1.4s ease-out infinite;
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.board3 .disp {
+  fill: #34d399;
+  animation: haloP 1s ease-in-out infinite;
+}
+.board3 .notes text {
+  fill: #7c3aed;
+  font-weight: 800;
+  animation: notes 1.2s ease-in-out infinite;
+}
+.board3 .notes text:nth-child(2) {
+  animation-delay: -0.6s;
+  fill: #db2777;
+}
+@keyframes notes {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.board3 .cone {
+  animation: cone 0.3s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes cone {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.board3 .charge {
+  animation: charge 1.4s ease-in-out infinite;
+}
+@keyframes charge {
+  50% {
+    opacity: 0.55;
+  }
+}
+.board3 .glow {
+  animation: haloP 1.8s ease-in-out infinite;
+}
+.board3 .led {
+  fill: #4b5262;
+  stroke: #1d2636;
+  stroke-width: 1.2;
+}
+.board3 .led.lit {
+  fill: #22c55e;
+  filter: drop-shadow(0 0 3px #22c55e);
+}
+.board3 .led.trip {
+  fill: #ef4444;
+  animation: wetBlink 0.3s steps(2) infinite;
+}
+.board3 .switch {
+  cursor: pointer;
+}
+.board3 .switch .sw-lbl {
+  font-size: 7px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: #ef4444;
+}
+.board3 .switch.on .sw-lbl {
+  fill: #059669;
+}
+.board3 .switch:hover rect:nth-child(2) {
+  stroke: #60a5fa;
+}
+.board3 .broken path {
+  stroke: #ef4444;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.board3 .broken text {
+  font-size: 8px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: #dc2626;
+}
+.board3 .badge rect {
+  fill: #1d2636;
+  opacity: 0.88;
+}
+.board3 .badge text {
+  fill: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  text-anchor: middle;
+  font-family: var(--mono);
+}
+.board3 .badge.cap.ok rect {
+  fill: #047857;
+}
+.board3 .badge.cap.hi rect {
+  fill: #c2410c;
+}
+.board3 .badge.cap.trip rect {
+  fill: #dc2626;
+  animation: wetBlink 0.5s steps(2) infinite;
+}
+.board3 .zone.water .ripple {
+  animation: ripple 2.2s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ripple {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.board3 .zone.fire .flames {
+  animation: flame 0.5s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+@keyframes flame {
+  to {
+    transform: scaleY(1.15) scaleX(0.93);
+  }
+}
+.board3 .xmark circle {
+  fill: #ef4444;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.board3 .xmark path {
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.board3 .xmark {
+  pointer-events: none;
+}
+.board3 .alert rect {
+  fill: #dc2626;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.board3 .alert.cyc rect {
+  fill: #7c3aed;
+}
+.board3 .alert text {
+  fill: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.board3 .alert {
+  animation: pop 0.25s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.board3 .sparks {
+  pointer-events: none;
+  animation: spark 0.22s steps(2) infinite;
+}
+@keyframes spark {
+  50% {
+    opacity: 0.3;
+  }
+}
+.board3 .smoke,
+.board3 .zap {
+  animation: steam 1.2s ease-out infinite;
+}
+.board3 .reach {
+  fill: rgba(96, 165, 250, 0.06);
+  stroke: #3b82f6;
+  stroke-width: 1.6;
+  stroke-dasharray: 6 6;
+  pointer-events: none;
+}
+.board3 .reach.taut {
+  stroke: #ef4444;
+}
+.board3 .can {
+  fill: rgba(34, 197, 94, 0.12);
+  stroke: #22c55e;
+  stroke-width: 2.6;
+  pointer-events: none;
+  animation: haloP 1s ease-in-out infinite;
+}
+.board3 .cand {
+  fill: none;
+  stroke-width: 4;
+  pointer-events: none;
+}
+.board3 .cand.ok {
+  stroke: #16a34a;
+}
+.board3 .cand.bad {
+  stroke: #ef4444;
+}
+
+/* ───────── Thắng màn ───────── */
+.win3 {
+  text-align: center;
+}
+.win3 .win-stars {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 44px;
+  margin: 4px 0 6px;
+}
+.win3 .win-stars span {
+  filter: grayscale(1) opacity(0.3);
+  animation: starIn 0.4s ease-out both;
+}
+.win3 .win-stars span.on {
+  filter: none;
+}
+@keyframes starIn {
+  from {
+    transform: scale(0.2) rotate(-40deg);
+    opacity: 0;
+  }
+}
+.win3 h2 {
+  margin: 0;
+}
+.win-rows {
+  display: grid;
+  gap: 6px;
+  margin: 14px auto 8px;
+  max-width: 300px;
+  text-align: left;
+}
+.win-rows > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+}
+.win-rows b.ok {
+  color: var(--ok);
+}
+.win-rows small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* ───────── Màn hình nhỏ ───────── */
+@media (max-width: 1100px) {
+  .play3 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .p3-board {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 760px) {
+  .v3-hero {
+    grid-template-columns: 1fr;
+  }
+  .hero-art {
+    height: 200px;
+  }
+  .play3 {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .p3-board {
+    grid-row: auto;
+  }
+  .p3-info {
+    order: 1;
+  }
+  .p3-board {
+    order: 2;
+  }
+  .p3-side {
+    order: 3;
+  }
+  .legend {
+    display: none;
+  }
+  .lv-info .story {
+    font-size: 13.5px;
+  }
+  .board3 {
+    border-radius: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .v3 .top-actions .score-chip,
+  .v3 .uname,
+  .v3 .pen {
+    display: none;
+  }
+  .v3 .top-actions {
+    gap: 5px;
+  }
+}
+/* nhãn W chỉ để xem — không chặn kéo phích nằm dưới */
+.board3 .badge {
+  pointer-events: none;
+}

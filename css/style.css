@@ -1737,3 +1737,20 @@ table.rk tr.me {
     box-shadow: 0 0 22px rgba(255, 210, 63, 0.55);
   }
 }
+.v3-btn {
+  text-decoration: none;
+  color: #fff;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ec4f9e, #f4822a);
+  border: none;
+  box-shadow: 0 0 14px rgba(236, 79, 158, 0.35);
+  animation: v3glow 2.6s ease-in-out infinite;
+}
+.v3-btn:hover {
+  filter: brightness(1.08);
+}
+@keyframes v3glow {
+  50% {
+    box-shadow: 0 0 22px rgba(244, 130, 42, 0.55);
+  }
+}

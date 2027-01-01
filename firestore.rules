@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ⚠️ Nếu project đã có rules cho app khác, KHÔNG dán đè cả file:
-    //    chỉ copy 2 khối "kysudien_players" và "kysudien2_players" bên dưới vào trong rules hiện có.
+    //    chỉ copy 3 khối "kysudien_players", "kysudien2_players", "kysudien3_players" bên dưới vào trong rules hiện có.
 
     // Kỹ sư điện bất đắc dĩ — hồ sơ người chơi + bảng xếp hạng
     //   score = cleared * 10^13 + (10^13 - reachedAt)
@@ -71,6 +71,33 @@ service cloud.firestore {
       }
       allow read: if true;
       allow create, update: if request.auth != null && request.auth.uid == uid && valid2();
+      allow delete: if false;
+    }
+
+    // Version 3 — Cắm điện: xếp theo số màn, bằng nhau thì ai đạt mốc trước đứng trên
+    //   score = cleared * 10^13 + (10^13 - reachedAt)
+    match /kysudien3_players/{uid} {
+      function d3() { return request.resource.data; }
+      function now3() { return request.time.toMillis(); }
+      function valid3() {
+        return d3().name is string
+          && d3().name.size() >= 2
+          && d3().name.size() <= 40
+          && d3().cleared is int
+          && d3().cleared >= 0
+          && d3().cleared <= 60
+          && d3().stars is int
+          && d3().stars >= 0
+          && d3().stars <= 180
+          && d3().reachedAt is int
+          && d3().score == d3().cleared * 10000000000000 + (10000000000000 - d3().reachedAt)
+          && d3().progress is map;
+      }
+      function fresh3() { return d3().reachedAt > now3() - 900000 && d3().reachedAt < now3() + 900000; }
+      function kept3() { return d3().cleared == resource.data.cleared && d3().reachedAt == resource.data.reachedAt; }
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == uid && valid3() && fresh3();
+      allow update: if request.auth != null && request.auth.uid == uid && valid3() && (kept3() || fresh3());
       allow delete: if false;
     }
   }

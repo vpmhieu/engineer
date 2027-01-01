@@ -21,6 +21,7 @@ js/board.js           Bảng mạch SVG kéo-thả
 js/firebase.js        Đăng nhập Google + Firestore
 js/main.js            Luồng game, giao diện, bảng xếp hạng
 v2/                   Version 2 — “Kỹ sư điện có lương” (xem mục bên dưới)
+v3/                   Version 3 — “Cắm điện” (xem mục bên dưới)
 firestore.rules       Rules cho collection người chơi (V1 + V2)
 .github/workflows/pages.yml   Tự deploy lên GitHub Pages
 ```
@@ -45,7 +46,7 @@ Project đang dùng: `duy-a7924` (xem `js/config.js`).
 
 1. **Bật đăng nhập Google**: Firebase Console → *Authentication* → *Sign-in method* → *Google* → Enable.
 2. **Cho phép tên miền deploy**: *Authentication* → *Settings* → *Authorized domains* → *Add domain* → thêm `<tên-github>.github.io` (hoặc tên miền riêng của bạn).
-3. **Firestore Rules**: *Firestore Database* → *Rules*. Copy 2 khối `match /kysudien_players/{uid} { ... }` (V1) và `match /kysudien2_players/{uid} { ... }` (V2) trong file `firestore.rules` **vào bên trong** rules hiện có, rồi *Publish*.
+3. **Firestore Rules**: *Firestore Database* → *Rules*. Copy 3 khối `match /kysudien_players/{uid} { ... }` (V1), `match /kysudien2_players/{uid} { ... }` (V2) và `match /kysudien3_players/{uid} { ... }` (V3) trong file `firestore.rules` **vào bên trong** rules hiện có, rồi *Publish*.
    > ⚠️ Project này còn app khác dùng Firestore. Đừng dán đè cả file, nếu không app kia sẽ mất quyền truy cập.
 
    Chưa làm bước này thì game vẫn chơi được nhưng bảng xếp hạng báo `permission-denied`.
@@ -106,3 +107,17 @@ Nối tiếp câu chuyện V1: anh kỹ sư giờ nhận thầu, **tự bỏ ti�
 Cấu trúc: `v2/js/engine.js` (luật chơi, mô phỏng, tính tiền), `v2/js/levels.js` (bản đồ và kịch bản), `v2/js/grid.js` (bản đồ SVG, vẽ dây), `v2/js/cloud.js` (Firebase), `v2/js/main.js` (giao diện). V2 dùng chung tên người chơi và cấu hình Firebase với V1.
 
 Ký tự bản đồ trong `levels.js`: `.` sàn, `#` tường, `x` vật cản, `~` nước, `r` ổ chuột, chữ in hoa = nguồn, chữ số n = thiết bị thứ n.
+
+## Version 3 — Cắm điện (`v3/`)
+
+Game kéo–thả phích cắm kiểu “làm cho tất cả quạt chạy”: mỗi thiết bị và mỗi ổ điện có **dây dài cố định** và một **phích cắm**. Kéo phích thả vào lỗ cắm; ổ điện phải được cắm vào nguồn (ổ âm tường, trạm pin) hoặc vào ổ khác đang có điện. Thắng khi **tất cả thiết bị cùng chạy**. Mở từ nút **🔌 Version 3** ở phần 1 / phần 2 (hoặc `/v3/`).
+
+- **24 màn / 4 chương:** Phòng trọ (dây ngắn, nối ổ qua ổ) → Bếp nhà ngoại (giới hạn W, vũng nước) → Đám cưới dưới quê (trạm pin 300W, công tắc, lỗ hỏng, bếp than) → Tết nhà sếp (phích cắm sẵn lung tung).
+- **Luật:** tổng W vượt giới hạn của ổ/nguồn → nhảy cầu dao, mọi thứ cắm vào nó tắt; dây qua 💧 nước → chập, ổ cấp cho nó nhảy; dây qua 🔥 lửa → cháy, món đó tắt; ổ cắm vòng tròn vào nhau → không có điện; ổ có công tắc phải bật; lỗ ✕ đỏ là lỗ hỏng.
+- **Sao:** ⭐ tất cả chạy · ⭐⭐ số lần cắm ≤ chuẩn + 2 · ⭐⭐⭐ số lần cắm ≤ chuẩn **và** số chỗ dây chéo ≤ mức tối thiểu. Chỉ đếm lần cắm vào.
+- **Bảng xếp hạng:** collection `kysudien3_players`, xếp theo số màn đã qua, bằng nhau thì ai đạt mốc trước đứng trên (giống phần 1).
+- **Bố cục màn** được sinh bằng máy và kiểm bằng bộ giải vét cạn: màn nào cũng giải được, `par` = số lần cắm ít nhất, `minCross` = số chỗ dây chéo ít nhất trong các lời giải đó.
+- **Phích cắm 2 chấu** vẽ vector (`plugSVG` trong `v3/js/art.js`). Có 4 loại (`PLUGS` trong `v3/js/engine.js`): `std` phích thường; `wide` / `wideL` cục sạc to che lỗ bên phải / trái; `fat` cục nguồn bự che cả hai bên. Điện thoại mặc định `wide`; món khác đặt bằng thuộc tính `plug` trong `levels.js`.
+- **Hình ảnh:** quạt, nồi cơm, ổ 1/2/3 lỗ lấy từ ảnh Gemini trong `img/` (tách ra, đổi màu, nén WebP ở `v3/img/`); ổ âm tường, trạm pin, đèn, tivi, ấm siêu tốc, loa, điện thoại vẽ vector trong `v3/js/art.js` cùng phong cách.
+
+Cấu trúc: `v3/js/engine.js` (luật chơi, hình học dây, tính điện), `v3/js/levels.js` (24 màn), `v3/js/board.js` (bàn chơi SVG, kéo thả), `v3/js/art.js` (hình vector), `v3/js/cloud.js` (Firebase), `v3/js/main.js` (giao diện).

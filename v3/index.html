@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Kỹ sư điện bất đắc dĩ 3 — Cắm điện</title>
+    <meta name="description" content="Phần 3: quạt nhiều, ổ ít, dây ngắn. Kéo phích, cắm ổ, nối ổ vào ổ sao cho mọi thiết bị cùng chạy — coi chừng quá tải, vũng nước và bếp lửa." />
+    <meta name="theme-color" content="#0b1020" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Crect x='9' y='4' width='14' height='15' rx='3' fill='%23ec4f9e'/%3E%3Cpath d='M12 19v6M20 19v6' stroke='%23e9eef5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../css/style.css?v=__V__" />
+    <link rel="stylesheet" href="css/v3.css?v=__V__" />
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  </head>
+  <body class="v3">
+    <div id="app">
+      <header class="topbar">
+        <button class="brand" id="brand" title="Về sảnh">
+          <span class="bolt">🔌</span>
+          <span class="brand-t"><b>Kỹ sư điện</b> <em>bất đắc dĩ</em> <span class="v3-tag">3</span></span>
+        </button>
+        <div class="top-actions">
+          <span class="score-chip" id="score-chip"></span>
+          <button class="btn ghost sm" id="btn-rank">🏆 <span class="hide-sm">Xếp hạng</span></button>
+          <button class="btn ghost sm" id="btn-mute" title="Bật/tắt âm thanh">🔊</button>
+          <button class="btn ghost sm" id="btn-help" title="Cách chơi">❓</button>
+          <div id="user-box" class="user-box"></div>
+        </div>
+      </header>
+
+      <main>
+        <section id="screen-home" class="home"></section>
+
+        <section id="screen-play" class="play3" hidden>
+          <aside class="p3-info">
+            <div class="p3-nav">
+              <button class="btn ghost sm" id="btn-home">← Sảnh</button>
+              <span class="grow"></span>
+              <button class="btn ghost sm" id="lv-prev" title="Màn trước">‹</button>
+              <button class="btn ghost sm" id="lv-next" title="Màn sau">›</button>
+            </div>
+            <div id="lv-info" class="panel lv-info"></div>
+          </aside>
+          <div class="p3-board">
+            <div class="board-wrap3" id="board-wrap">
+              <svg id="board" class="board3" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bàn cắm điện"></svg>
+            </div>
+          </div>
+          <aside class="p3-side">
+            <div id="status" class="panel status3"></div>
+            <div class="row-btns p3-btns">
+              <button class="btn ghost" id="btn-reset" title="Làm lại (R)">↻ Làm lại</button>
+            </div>
+            <div class="panel legend">
+              <div><span class="lg-dot can"></span> Lỗ với tới được (khi đang kéo)</div>
+              <div><span class="lg-x">✕</span> Chỗ dây chéo nhau</div>
+              <div>🔋 Cục sạc to che lỗ bên cạnh</div>
+              <div>💧 Nước · 🔥 Lửa · ⚡ Quá tải</div>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+    <div id="modal-root"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="js/main.js?v=__V__"></script>
+  </body>
+</html>
